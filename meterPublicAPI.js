@@ -56,10 +56,12 @@ async function GetState() {
 		"lastMeasure": btState.lastMeasure,
 		"deviceName": btState.btDevice ? btState.btDevice.name : "",
 		"deviceSerial": btState.meter?.serial,
+		"deviceFirmware": btState.meter?.firmware,
 		"stats": btState.stats,
 		"deviceMode": btState.meter?.mode,
 		"status": btState.state,
 		"batteryLevel": btState.meter?.battery,
+		"errorBeep": btState.meter?.errorBeep ?? null,
 		"ready": ready,
 		"initializing": initializing
 	};

@@ -19,6 +19,7 @@ var State = constants.State;
 var CommandType = constants.CommandType;
 var ResultCode = constants.ResultCode;
 var simulation = false;
+var simulatedFlags = 0x0001; // main flags of the simulated meter
 var logging = false;
 
 const RESPONSE_TIMEOUT_MS = 5000; // Give up waiting for a modbus answer after this delay
@@ -303,6 +304,9 @@ async function processCommand() {
 			if (result != ResultCode.SUCCESS) {
 				throw new Error("Failure to write setpoints!");
 			}
+			if (command.type == CommandType.SET_ERROR_BEEP) {
+				btState.optionsChanged = true;
+			}
 		}
 
 		if (!utils.isSetting(command.type) &&
@@ -398,6 +402,16 @@ function fakeResponse(command) {
 		"19 03 00 64 00 01 c6 0d": "19 03 02 00" + getExpectedStateHex() + " $$$$", // Current state
 		"default 03": "19 03 06 0001 0001 0001 $$$$" // default answer for FC3
 	};
+	forgedAnswers[utils.buf2hex(senecaMB.makeMainFlagsRequest())] =
+		"19 03 02 " + simulatedFlags.toString(16).padStart(4, "0") + " $$$$"; // Main flags
+
+	// As the meter does, keep the flags changed through the CMD register
+	const request = new DataView(command);
+	if (request.byteLength >= 13 && request.getUint8(1) == 16 && request.getUint16(2, false) == senecaMB.MSCRegisters.CMD
+		&& request.getUint16(4, false) == 3 && request.getUint16(7, false) == 2) {
+		const mask = request.getUint16(11, false) & 0xb01f;
+		simulatedFlags = (request.getUint16(9, false) == 2) ? (simulatedFlags & ~mask) : (simulatedFlags | mask);
+	}
 
 	// Start with the default answer
 	var responseHex = forgedAnswers["default " + commandHex.split(" ")[1]];
@@ -449,11 +463,17 @@ async function meterInit() {
 		btState.meter.serial = await senecaMSC.getSerialNumber();
 		log.info("\t\tSerial number:" + btState.meter.serial);
 
+		btState.meter.firmware = await senecaMSC.getFirmwareVersion();
+		log.info("\t\tFirmware version:" + btState.meter.firmware);
+
 		btState.meter.mode = await senecaMSC.getCurrentMode();
 		log.debug("\t\tCurrent mode:" + btState.meter.mode);
 
 		btState.meter.battery = await senecaMSC.getBatteryVoltage();
 		log.debug("\t\tBattery (V):" + btState.meter.battery);
+
+		btState.meter.errorBeep = await senecaMSC.getErrorBeep();
+		log.debug("\t\tError beep:" + btState.meter.errorBeep);
 
 		btState.state = State.IDLE;
 	}
@@ -759,6 +779,14 @@ async function refresh() {
 			btState.meter.battery = await senecaMSC.getBatteryVoltage();
 			log.debug("\t\tBattery refreshed: " + btState.meter.battery + "V");
 			btState.batteryRefreshCounter = 0;
+			btState.optionsChanged = true; // the options can also be changed on the meter itself
+		}
+
+		// Read last : the meter applies a change of its options after it has answered the command
+		if (btState.optionsChanged) {
+			btState.meter.errorBeep = await senecaMSC.getErrorBeep();
+			log.debug("\t\tError beep refreshed: " + btState.meter.errorBeep);
+			btState.optionsChanged = false;
 		}
 
 		log.debug("\t\tFinished refreshing current state");

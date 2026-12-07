@@ -19,6 +19,8 @@ const CMD_SET_FLAGS = 2; // AUX1 = FLAGS_SET or FLAGS_CLEAR, AUX2 = mask
 const CMD_SET_POWER_OFF_DELAY = 7; // AUX1 = delay in seconds
 const CMD_SET_TRIGGER_LEVEL = 8; // AUX3 = level
 const FLAGS_SET = 1;
+const FLAGS_CLEAR = 2;
+const FLAG_ERROR_BEEP_MUTE = 0x0010; // set = no beep while a measurement error is active
 const FLAG_MANUAL_COLD_JUNCTION_MEAS = 0x1000;
 const FLAG_MANUAL_COLD_JUNCTION_GEN = 0x0001;
 
@@ -30,10 +32,13 @@ const MAX_POWER_OFF_DELAY_S = 3600;
  * Modbus registers map. Each register is 2 bytes wide.
  */
 const MSCRegisters = {
+	MachineId: 0,
+	FirmwareVersion: 1,
 	SerialNumber: 10,
 	CurrentMode: 100,
 	MeasureFlags: 102,
 	AUX3: 104,
+	MainFlags: 106,
 	CMD: 107,
 	AUX1: 108,
 	LoadCellMeasure: 114,
@@ -77,6 +82,28 @@ function makeSerialNumber() {
 }
 
 /**
+ * Generate the modbus RTU packet to read the identity of the meter : machine ID then firmware version.
+ * It is the request captured from a real meter, so the simulation answers it from the traces.
+ * */
+function makeFirmwareVersion() {
+	return modbus.makeFC3(SENECA_MB_SLAVE_ID, 4, MSCRegisters.MachineId);
+}
+
+/**
+ * Parses the firmware version of the meter
+ * @param {ArrayBuffer} buffer FC3 answer to makeFirmwareVersion
+ * @returns {string} version as shown by the Seneca application, for example 1.0.0.44
+ */
+function parseFirmwareVersion(buffer) {
+	var registers = modbus.parseFC3(buffer);
+	if (registers == null || registers.byteLength < 6) {
+		throw new modbus.ModbusError("No firmware version in the answer", 3);
+	}
+	// One register for the machine ID, then one byte for each number of the version
+	return [2, 3, 4, 5].map((offset) => registers.getUint8(offset)).join(".");
+}
+
+/**
  * Generate the modbus RTU packet to read the current mode
  * */
 function makeCurrentMode() {
@@ -98,6 +125,26 @@ function makeBatteryLevel() {
 function parseBattery(buffer) {
 	var registers = modbus.parseFC3(buffer);
 	return modbus.getFloat32LEBS(registers, 0);
+}
+
+/**
+ * Generate the modbus RTU packet to read the main flags (options of the meter)
+ * */
+function makeMainFlagsRequest() {
+	return modbus.makeFC3(SENECA_MB_SLAVE_ID, 1, MSCRegisters.MainFlags);
+}
+
+/**
+ * Tells if the meter beeps while a measurement error is active
+ * @param {ArrayBuffer} buffer FC3 answer to makeMainFlagsRequest
+ * @returns {boolean} true if the error beep is active
+ */
+function parseErrorBeep(buffer) {
+	var registers = modbus.parseFC3(buffer);
+	if (registers == null || registers.byteLength < 2) {
+		throw new modbus.ModbusError("No main flags in the answer", 3);
+	}
+	return (registers.getUint16(0, false) & FLAG_ERROR_BEEP_MUTE) == 0;
 }
 
 /**
@@ -492,6 +539,10 @@ function validateSetpoints(mode, setpoint, setpoint2) {
 		if (!isPositive(setpoint))
 			return "Continuity threshold must be above 0 Ohm";
 		break;
+	case CommandType.SET_ERROR_BEEP:
+		if (setpoint !== 0 && setpoint !== 1)
+			return "Error beep must be 0 (muted) or 1 (active)";
+		break;
 	default:
 		break;
 	}
@@ -621,6 +672,11 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.CMD, [CMD_SET_POWER_OFF_DELAY, Math.round(setpoint)])];
 	case CommandType.SET_ContinuityThreshold:
 		return []; // Kept by the library, see SenecaMSC.writeSetpoints
+	case CommandType.SET_ERROR_BEEP:
+		// The flag of the meter is a mute : only 0 sets it, any other value gives the beep back.
+		// The meter keeps the flag in its flash memory, and only writes it when it changes.
+		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.CMD,
+			[CMD_SET_FLAGS, setpoint === 0 ? FLAGS_SET : FLAGS_CLEAR, FLAG_ERROR_BEEP_MUTE])];
 	case CommandType.OFF:
 		return []; // No setpoint
 	default:
@@ -766,6 +822,7 @@ function parseSetpointRead(buffer, mode) {
 
 module.exports = {
 	MSCRegisters, makeSerialNumber, makeCurrentMode, makeBatteryLevel, parseBattery, parseSerialNumber,
+	makeMainFlagsRequest, parseErrorBeep, makeFirmwareVersion, parseFirmwareVersion,
 	parseCurrentMode, makeModeRequest, makeMeasureRequest, parseMeasure, makeQualityBitRequest, isQualityValid,
 	makeGenStatusRead, parseGenStatus, validateSetpoints, makeSetpointRequest, makeSetpointRead, parseSetpointRead,
 	MAX_GEN_FREQUENCY_HZ, MIN_POWER_OFF_DELAY_S, MAX_POWER_OFF_DELAY_S

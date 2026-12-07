@@ -141,9 +141,21 @@
                         </td>
                     </tr>
                     <tr>
+                        <td>Meter firmware version</td>
+                        <td>
+                            <div id="firmware"></div>
+                        </td>
+                    </tr>
+                    <tr>
                         <td>Meter battery (V)</td>
                         <td>
                             <div id="battery"></div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Beep on measurement error</td>
+                        <td>
+                            <div id="errorbeep"></div>
                         </td>
                     </tr>
                     <tr>
@@ -287,6 +299,7 @@
             $("#meas").html(dumpArray(mstate.lastMeasure));
             $("#btinfo").text(mstate.deviceName);
             $("#serial").text(mstate.deviceSerial);
+            $("#firmware").text(mstate.deviceFirmware);
 
             var description = "";
             for (let x in MSC.CommandType) {
@@ -297,6 +310,7 @@
             }
             $("#mode").text(mstate.deviceMode + " (" + description + ")");
             $("#battery").text(mstate.batteryLevel);
+            $("#errorbeep").text(mstate.errorBeep == null ? "" : (mstate.errorBeep ? "Active" : "Muted"));
             $("#stats").html(dumpArray(mstate.stats));
             setTimeout(updateStatus, 500);
         }

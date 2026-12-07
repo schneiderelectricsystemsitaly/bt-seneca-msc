@@ -35,6 +35,8 @@ describe("Basic API tests, without simulation", () => {
 		expect(data).toHaveProperty("ready");
 		expect(data).toHaveProperty("initializing");
 		expect(data).toHaveProperty("batteryLevel");
+		expect(data.errorBeep).toBeNull(); // not known before the meter is read
+		expect(data.deviceFirmware).toBe("");
 
 		let datajson = await MSC.GetStateJSON();
 		data = JSON.parse(datajson);

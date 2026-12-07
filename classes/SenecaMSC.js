@@ -34,6 +34,17 @@ class SenecaMSC {
 	}
 
 	/**
+     * Gets the firmware version of the meter (1.0.0.44)
+     * May throw ModbusError
+     * @returns {string}
+     */
+	async getFirmwareVersion() {
+		log.debug("\t\tReading firmware version");
+		var response = await this.SendAndResponse(senecaMB.makeFirmwareVersion());
+		return senecaMB.parseFirmwareVersion(response);
+	}
+
+	/**
      * Gets the current mode set on the MSC device
      * May throw ModbusError
      * @returns {CommandType} active mode
@@ -53,6 +64,17 @@ class SenecaMSC {
 		log.debug("\t\tReading battery voltage");
 		var response = await this.SendAndResponse(senecaMB.makeBatteryLevel());
 		return Math.round(senecaMB.parseBattery(response) * 100) / 100;
+	}
+
+	/**
+     * Tells if the meter beeps while a measurement error is active (see SET_ERROR_BEEP)
+     * May throw ModbusError
+     * @returns {boolean} true if the beep is active
+     */
+	async getErrorBeep() {
+		log.debug("\t\tReading main flags");
+		var response = await this.SendAndResponse(senecaMB.makeMainFlagsRequest());
+		return senecaMB.parseErrorBeep(response);
 	}
 
 	/**
