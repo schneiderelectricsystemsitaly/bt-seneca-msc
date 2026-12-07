@@ -208,17 +208,7 @@ async function stateMachine() {
 	case State.METER_INIT: // ready to communicate, acquire meter status
 		nextAction = meterInit;
 		break;
-	case State.METER_INITIALIZING: // reading the meter status
-		if (btState.state_cpt > Math.floor(TIMEOUT_MS / DELAY_MS)) {
-			log.warn("Timeout in METER_INITIALIZING");
-			// Timeout, try to resubscribe
-			if (simulation) {
-				nextAction = fakeSubscribe;
-			} else {
-				nextAction = btSubscribe;
-			}
-			btState.state_cpt = 0;
-		}
+	case State.METER_INITIALIZING: // reading the meter status : meterInit() always leaves this state
 		nextAction = undefined;
 		break;
 	case State.IDLE: // ready to process commands from API
@@ -231,17 +221,7 @@ async function stateMachine() {
 	case State.ERROR: // anytime an error happens
 		nextAction = disconnect;
 		break;
-	case State.BUSY: // while a command in going on
-		if (btState.state_cpt > Math.floor(TIMEOUT_MS / DELAY_MS)) {
-			log.warn("Timeout in BUSY");
-			// Timeout, try to resubscribe
-			if (simulation) {
-				nextAction = fakeSubscribe;
-			} else {
-				nextAction = btSubscribe;
-			}
-			btState.state_cpt = 0;
-		}
+	case State.BUSY: // while a command in going on : the action always leaves this state
 		nextAction = undefined;
 		break;
 	case State.STOPPING:

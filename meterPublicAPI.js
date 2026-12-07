@@ -130,9 +130,7 @@ async function SimpleExecute(command) {
 
 	// Wait for completion of the command, or halt of the state machine
 	btState.command = command;
-	if (command != null) {
-		await utils.waitForTimeout(() => !command.pending || btState.state == State.STOPPED, SIMPLE_EXECUTE_TIMEOUT_S);
-	}
+	await utils.waitForTimeout(() => !command.pending || btState.state == State.STOPPED, SIMPLE_EXECUTE_TIMEOUT_S);
 
 	// Check if error or timeouts
 	if (command.error || command.pending) {
@@ -205,9 +203,7 @@ async function Execute(command) {
 	}
 
 	// Wait for completion of the command, or halt of the state machine
-	if (command != null) {
-		await utils.waitFor(() => !command.pending || btState.state == State.STOPPED);
-	}
+	await utils.waitFor(() => !command.pending || btState.state == State.STOPPED);
 
 	// Return the command object result
 	return command;
