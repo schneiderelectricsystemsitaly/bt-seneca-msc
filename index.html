@@ -141,6 +141,12 @@
                         </td>
                     </tr>
                     <tr>
+                        <td>Meter firmware version</td>
+                        <td>
+                            <div id="firmware"></div>
+                        </td>
+                    </tr>
+                    <tr>
                         <td>Meter battery (V)</td>
                         <td>
                             <div id="battery"></div>
@@ -293,6 +299,7 @@
             $("#meas").html(dumpArray(mstate.lastMeasure));
             $("#btinfo").text(mstate.deviceName);
             $("#serial").text(mstate.deviceSerial);
+            $("#firmware").text(mstate.deviceFirmware);
 
             var description = "";
             for (let x in MSC.CommandType) {

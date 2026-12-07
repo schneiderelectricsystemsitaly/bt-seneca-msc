@@ -212,6 +212,19 @@ describe("Seneca requests and answers", () => {
 		expect(senecaMB.validateSetpoints(CommandType.SET_ERROR_BEEP, NaN)).not.toBeNull();
 	});
 
+	test("Firmware version is read with the request captured on a real meter", () => {
+		const { testTraces } = require("../modbusTestData");
+		const request = utils.buf2hex(senecaMB.makeFirmwareVersion());
+		const traces = testTraces.filter((t) => t.request === request);
+		expect(traces.length).toBeGreaterThan(0);
+		for (const trace of traces) {
+			expect(senecaMB.parseFirmwareVersion(utils.hex2buf(trace.answer))).toBe("1.0.0.44");
+		}
+		expect(senecaMB.parseFirmwareVersion(withCrc("19 03 08 7f 00 01 00 00 2d 00 01"))).toBe("1.0.0.45");
+		expect(() => senecaMB.parseFirmwareVersion(undefined)).toThrow();
+		expect(() => senecaMB.parseFirmwareVersion(withCrc("19 03 02 7f 00"))).toThrow();
+	});
+
 	test("Every request fits in one Bluetooth packet", () => {
 		const requests = [
 			[CommandType.SET_ColdJunction, 1.25], [CommandType.SET_UThreshold_F, 2.5], [CommandType.SET_ShutdownDelay, 300],

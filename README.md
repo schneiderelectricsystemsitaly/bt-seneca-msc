@@ -237,6 +237,7 @@ state.lastSetpoint    // array: Latest generation setpoint data
 // Device info
 state.deviceName      // string: Bluetooth device name
 state.deviceSerial    // string: MSC device serial number
+state.deviceFirmware  // string: MSC firmware version, e.g. "1.0.0.44" (empty until read)
 state.deviceMode      // string: Current device mode
 state.batteryLevel    // number: Battery voltage
 state.errorBeep       // boolean: Meter beeps on a measurement error (null until read)
@@ -417,7 +418,6 @@ Limits to know:
 - Data logging start/stop
 - Logged data retrieval
 - Clock read/sync
-- Firmware version read
 - mV/V to kg conversion
 
 ## Performance

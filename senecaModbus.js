@@ -32,6 +32,8 @@ const MAX_POWER_OFF_DELAY_S = 3600;
  * Modbus registers map. Each register is 2 bytes wide.
  */
 const MSCRegisters = {
+	MachineId: 0,
+	FirmwareVersion: 1,
 	SerialNumber: 10,
 	CurrentMode: 100,
 	MeasureFlags: 102,
@@ -77,6 +79,28 @@ const MSCRegisters = {
  * */
 function makeSerialNumber() {
 	return modbus.makeFC3(SENECA_MB_SLAVE_ID, 2, MSCRegisters.SerialNumber);
+}
+
+/**
+ * Generate the modbus RTU packet to read the identity of the meter : machine ID then firmware version.
+ * It is the request captured from a real meter, so the simulation answers it from the traces.
+ * */
+function makeFirmwareVersion() {
+	return modbus.makeFC3(SENECA_MB_SLAVE_ID, 4, MSCRegisters.MachineId);
+}
+
+/**
+ * Parses the firmware version of the meter
+ * @param {ArrayBuffer} buffer FC3 answer to makeFirmwareVersion
+ * @returns {string} version as shown by the Seneca application, for example 1.0.0.44
+ */
+function parseFirmwareVersion(buffer) {
+	var registers = modbus.parseFC3(buffer);
+	if (registers == null || registers.byteLength < 6) {
+		throw new modbus.ModbusError("No firmware version in the answer", 3);
+	}
+	// One register for the machine ID, then one byte for each number of the version
+	return [2, 3, 4, 5].map((offset) => registers.getUint8(offset)).join(".");
 }
 
 /**
@@ -798,7 +822,7 @@ function parseSetpointRead(buffer, mode) {
 
 module.exports = {
 	MSCRegisters, makeSerialNumber, makeCurrentMode, makeBatteryLevel, parseBattery, parseSerialNumber,
-	makeMainFlagsRequest, parseErrorBeep,
+	makeMainFlagsRequest, parseErrorBeep, makeFirmwareVersion, parseFirmwareVersion,
 	parseCurrentMode, makeModeRequest, makeMeasureRequest, parseMeasure, makeQualityBitRequest, isQualityValid,
 	makeGenStatusRead, parseGenStatus, validateSetpoints, makeSetpointRequest, makeSetpointRead, parseSetpointRead,
 	MAX_GEN_FREQUENCY_HZ, MIN_POWER_OFF_DELAY_S, MAX_POWER_OFF_DELAY_S

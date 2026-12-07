@@ -463,6 +463,9 @@ async function meterInit() {
 		btState.meter.serial = await senecaMSC.getSerialNumber();
 		log.info("\t\tSerial number:" + btState.meter.serial);
 
+		btState.meter.firmware = await senecaMSC.getFirmwareVersion();
+		log.info("\t\tFirmware version:" + btState.meter.firmware);
+
 		btState.meter.mode = await senecaMSC.getCurrentMode();
 		log.debug("\t\tCurrent mode:" + btState.meter.mode);
 

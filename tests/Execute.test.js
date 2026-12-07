@@ -107,6 +107,11 @@ describe("Executing commands with simulated device", () => {
 		expect(state.ready).toBeTruthy();
 	});
 
+	test("Firmware version is reported by GetState", async () => {
+		expect((await MSC.GetState()).deviceFirmware).toBe("1.0.0.44");
+		expect(JSON.parse(await MSC.GetStateJSON()).deviceFirmware).toBe("1.0.0.44");
+	});
+
 	test("Error beep is muted, restored and reported by GetState", async () => {
 		expect((await MSC.GetState()).errorBeep).toBe(true);
 

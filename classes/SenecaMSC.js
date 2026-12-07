@@ -34,6 +34,17 @@ class SenecaMSC {
 	}
 
 	/**
+     * Gets the firmware version of the meter (1.0.0.44)
+     * May throw ModbusError
+     * @returns {string}
+     */
+	async getFirmwareVersion() {
+		log.debug("\t\tReading firmware version");
+		var response = await this.SendAndResponse(senecaMB.makeFirmwareVersion());
+		return senecaMB.parseFirmwareVersion(response);
+	}
+
+	/**
      * Gets the current mode set on the MSC device
      * May throw ModbusError
      * @returns {CommandType} active mode
