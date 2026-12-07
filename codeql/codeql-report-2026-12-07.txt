@@ -1,0 +1,91 @@
+CodeQL Analysis Report - bt-seneca-msc
+============================================================
+Run date: 2026-12-07
+Analyzed commit: d22716d (main)
+Query suite: security-and-quality
+Language: javascript-typescript
+CodeQL version: 2.27.6
+Total rules evaluated: 201
+Total findings: 13
+Actionable findings (excluding generated dist/): 7
+Security findings: 0
+
+FILES ANALYZED
+----------------------------------------
+  .eslintrc.js
+  .eslintrc.json
+  .github/workflows/codeql.yml
+  .github/workflows/publish.yml
+  bluetooth.js
+  classes/APIState.js
+  classes/Command.js
+  classes/CommandResult.js
+  classes/MeterState.js
+  classes/SenecaMSC.js
+  constants.js
+  dist/bt-seneca-msc.js
+  index.html
+  jest.config.js
+  meterApi.js
+  meterPublicAPI.js
+  modbusRtu.js
+  modbusTestData.js
+  package.json
+  scripts/build.js
+  senecaModbus.js
+  tests/Execute.test.js
+  tests/fakeBluetooth.test.js
+  tests/fakeDevice.js
+  tests/fastConnect.test.js
+  tests/meterApi.test.js
+  tests/modbus.test.js
+  tests/responseTiming.test.js
+  tests/senecaMSC.test.js
+  tests/slowDevice.test.js
+  tsconfig.json
+  utils.js
+
+ALL FINDINGS (including dist/)
+----------------------------------------
+[8] js/useless-assignment-to-local (WARNING): Useless assignment to local variable
+  bluetooth.js:216 - The value assigned to nextAction here is unused.
+  bluetooth.js:218 - The value assigned to nextAction here is unused.
+  bluetooth.js:239 - The value assigned to nextAction here is unused.
+  bluetooth.js:241 - The value assigned to nextAction here is unused.
+  dist/bt-seneca-msc.js:4572 - The value assigned to nextAction here is unused.
+  dist/bt-seneca-msc.js:4574 - The value assigned to nextAction here is unused.
+  dist/bt-seneca-msc.js:4594 - The value assigned to nextAction here is unused.
+  dist/bt-seneca-msc.js:4596 - The value assigned to nextAction here is unused.
+
+[4] js/unneeded-defensive-code (NOTE): Unneeded defensive code
+  meterPublicAPI.js:133 - This guard always evaluates to true.
+  meterPublicAPI.js:208 - This guard always evaluates to true.
+  dist/bt-seneca-msc.js:5130 - This guard always evaluates to true.
+  dist/bt-seneca-msc.js:5181 - This guard always evaluates to true.
+
+[1] js/unused-local-variable (NOTE): Unused variable, import, function or class
+  index.html:195 - Unused variable stop.
+
+ACTIONABLE FINDINGS (source files only, excluding dist/)
+----------------------------------------
+[4] js/useless-assignment-to-local (WARNING): Useless assignment to local variable
+  bluetooth.js:216 - The value assigned to nextAction here is unused.
+  bluetooth.js:218 - The value assigned to nextAction here is unused.
+  bluetooth.js:239 - The value assigned to nextAction here is unused.
+  bluetooth.js:241 - The value assigned to nextAction here is unused.
+
+[2] js/unneeded-defensive-code (NOTE): Unneeded defensive code
+  meterPublicAPI.js:133 - This guard always evaluates to true.
+  meterPublicAPI.js:208 - This guard always evaluates to true.
+
+[1] js/unused-local-variable (NOTE): Unused variable, import, function or class
+  index.html:195 - Unused variable stop.
+
+STATUS
+----------------------------------------
+All source findings are fixed on the branch that carries this report:
+  bluetooth.js      - removed the timeout blocks of METER_INITIALIZING and BUSY, which were
+                      overwritten before use (the state machine never observes these states).
+  meterPublicAPI.js - removed the null guards that follow an early return on null.
+  index.html        - removed the unused variable.
+The dist/ findings disappear when the bundles are rebuilt for the next release.
