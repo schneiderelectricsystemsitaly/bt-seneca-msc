@@ -144,7 +144,6 @@ class SenecaMSC {
      * @returns {ResultCode} result of the operation
      */
 	async writeSetpoints(command_type, setpoint, setpoint2) {
-		var startGen;
 		log.debug("\t\tSetting command:"+ command_type + ", setpoint: " + setpoint + ", setpoint 2: " + setpoint2);
 		var packets = senecaMB.makeSetpointRequest(command_type, setpoint, setpoint2);
 
@@ -153,19 +152,6 @@ class SenecaMSC {
 			if (!modbus.parseFC16checked(response, 0)) {
 				return ResultCode.FAILED_SHOULD_RETRY;
 			}
-		}
-        
-		// Special handling of the SET Delay command
-		switch (command_type) {
-		case CommandType.SET_ShutdownDelay:
-			startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.CMD, [RESET_POWER_OFF]);
-			response = await this.SendAndResponse(startGen);
-			if (!modbus.parseFC16checked(response, 1)) {
-				return ResultCode.FAILED_NO_RETRY;
-			}
-			break;
-		default:
-			break;
 		}
 		return ResultCode.SUCCESS;
 	}
@@ -216,7 +202,7 @@ class SenecaMSC {
 	}
 
 	/**
-     * Disable auto power off to the meter
+     * Restarts the auto power off countdown of the meter. It does not disable it.
      * May throw ModbusError
      * @returns {ResultCode} result of the operation
      */

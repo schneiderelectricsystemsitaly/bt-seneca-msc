@@ -391,7 +391,8 @@ async function startMonitoring() {
 | High level voltage | `SET_Uhigh` | 0-27V | ✅ Tested |
 | Pulse width threshold | `SET_Sensitivity_uS` | 1-∞ μs | ⚠️ Not tested |
 | Voltage threshold | `SET_UThreshold_F` | 0-27V | ⚠️ Not tested |
-| Cold junction compensation | `SET_ColdJunction` | Various | ⚠️ Not tested |
+| Cold junction compensation | `SET_ColdJunction` | mV of the thermocouple at the cold junction temperature. Switches the meter to manual cold junction, and the meter remembers it. | ⚠️ Not tested |
+| Auto power-off delay | `SET_ShutdownDelay` | 0 (never) or 60-3600 s | ⚠️ Not tested |
 
 ### Not Implemented Features
 
@@ -401,7 +402,6 @@ async function startMonitoring() {
 - Clock read/sync
 - Firmware version read
 - mV/V to kg conversion
-- Automatic switch off delay
 
 ## Performance
 

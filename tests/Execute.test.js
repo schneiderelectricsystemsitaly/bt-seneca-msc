@@ -92,8 +92,13 @@ describe("Executing commands with simulated device", () => {
 	});
 
 	test("Setting commands are executed", async () => {
-		for (const ctype of [CommandType.SET_Ulow, CommandType.SET_Uhigh, CommandType.SET_UThreshold_F, CommandType.SET_Sensitivity_uS]) {
-			const result = await MSC.Execute(MSC.Command.CreateOneSP(ctype, 5.0));
+		const settings = [
+			[CommandType.SET_Ulow, 5.0], [CommandType.SET_Uhigh, 5.0], [CommandType.SET_UThreshold_F, 5.0],
+			[CommandType.SET_Sensitivity_uS, 5.0], [CommandType.SET_ColdJunction, 1.25],
+			[CommandType.SET_ShutdownDelay, 300], [CommandType.SET_ShutdownDelay, 0]
+		];
+		for (const [ctype, setpoint] of settings) {
+			const result = await MSC.Execute(MSC.Command.CreateOneSP(ctype, setpoint));
 			expect(result.pending).toBeFalsy();
 			expect(result.error).toBeFalsy();
 		}
@@ -107,6 +112,9 @@ describe("Executing commands with simulated device", () => {
 			new MSC.Command(39),
 			MSC.Command.CreateOneSP(CommandType.GEN_PulseTrain, 10),
 			MSC.Command.CreateOneSP(CommandType.SET_Uhigh, 100),
+			MSC.Command.CreateOneSP(CommandType.SET_ShutdownDelay, 5),
+			MSC.Command.CreateOneSP(CommandType.SET_ShutdownDelay, 65535),
+			MSC.Command.CreateOneSP(CommandType.GEN_Frequency, 20000),
 			new MSC.Command(CommandType.OFF)
 		];
 		for (const command of lenient) {

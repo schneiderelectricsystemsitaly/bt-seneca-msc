@@ -93,13 +93,114 @@ describe("Seneca requests and answers", () => {
 		}
 	});
 
-	test("Shutdown delay is written as one register", () => {
+	test("Shutdown delay is set by one command, which also restarts the countdown", () => {
+		// A write of the delay register followed by another request can switch the meter off in between
 		const packets = senecaMB.makeSetpointRequest(CommandType.SET_ShutdownDelay, 300);
 		expect(packets.length).toBe(1);
 		const request = new DataView(packets[0]);
-		expect(request.getUint16(2, false)).toBe(senecaMB.MSCRegisters.PowerOffDelay);
-		expect(request.getUint16(4, false)).toBe(1);
-		expect(request.getUint16(7, false)).toBe(300);
+		expect(request.getUint16(2, false)).toBe(senecaMB.MSCRegisters.CMD);
+		expect(request.getUint16(4, false)).toBe(2);
+		expect(request.getUint16(7, false)).toBe(7); // set power off delay
+		expect(request.getUint16(9, false)).toBe(300);
+	});
+
+	test("Load cell generation writes and reads the load cell setpoint", () => {
+		expect(senecaMB.MSCRegisters.LoadCellSetpoint).toBe(214);
+		const packets = senecaMB.makeSetpointRequest(CommandType.GEN_LoadCell, 1.5);
+		expect(packets.length).toBe(1);
+		expect(new DataView(packets[0]).getUint16(2, false)).toBe(214);
+		expect(modbus.getFloat32LEBS(new DataView(packets[0]), 7)).toBe(1.5);
+		expect(new DataView(senecaMB.makeSetpointRead(CommandType.GEN_LoadCell)).getUint16(2, false)).toBe(214);
+	});
+
+	test("Pulse train writes two level changes for each pulse", () => {
+		const packets = senecaMB.makeSetpointRequest(CommandType.GEN_PulseTrain, 5, 10);
+		expect(packets.length).toBe(2);
+		const count = new DataView(packets[0]);
+		expect(count.getUint16(2, false)).toBe(senecaMB.MSCRegisters.PulsesCount);
+		expect(modbus.getUint32LEBS(count, 7)).toBe(10);
+		const ticks = new DataView(packets[1]);
+		expect(ticks.getUint16(2, false)).toBe(senecaMB.MSCRegisters.FrequencyTICK1);
+		expect(modbus.getUint32LEBS(ticks, 7)).toBe(1000); // 10 Hz : 2000 ticks of 50 µs
+		expect(modbus.getUint32LEBS(ticks, 11)).toBe(1000);
+	});
+
+	test("Generated frequencies never have a level of 0 tick", () => {
+		// 0 tick makes the meter hold one level for 2^32 ticks
+		for (const frequency of [0.5, 100, 9999, 10000, 13333, 13334, 20000, 50000, 1e9]) {
+			const ticks = new DataView(senecaMB.makeSetpointRequest(CommandType.GEN_Frequency, frequency)[0]);
+			const tick1 = modbus.getUint32LEBS(ticks, 7);
+			const tick2 = modbus.getUint32LEBS(ticks, 11);
+			expect(tick1).toBeGreaterThanOrEqual(1);
+			expect(tick2).toBeGreaterThanOrEqual(1);
+			if (frequency <= senecaMB.MAX_GEN_FREQUENCY_HZ) {
+				expect(tick1 + tick2).toBe(Math.round(20000 / frequency));
+			}
+			const pulses = new DataView(senecaMB.makeSetpointRequest(CommandType.GEN_PulseTrain, 3, frequency)[1]);
+			expect(modbus.getUint32LEBS(pulses, 7)).toBe(tick1);
+			expect(modbus.getUint32LEBS(pulses, 11)).toBe(tick2);
+		}
+	});
+
+	test("Unusable frequencies are still written as before", () => {
+		for (const frequency of [0, null, undefined, NaN, -5]) {
+			const packets = senecaMB.makeSetpointRequest(CommandType.GEN_PulseTrain, 10, frequency);
+			expect(packets.length).toBe(2);
+			expect(senecaMB.makeSetpointRequest(CommandType.GEN_Frequency, frequency).length).toBe(1);
+		}
+		const ticks = new DataView(senecaMB.makeSetpointRequest(CommandType.GEN_Frequency, 0)[0]);
+		expect(modbus.getUint32LEBS(ticks, 7)).toBe(0);
+		expect(modbus.getUint32LEBS(ticks, 11)).toBe(0);
+	});
+
+	test("Frequency threshold is sent with the trigger level command", () => {
+		const packets = senecaMB.makeSetpointRequest(CommandType.SET_UThreshold_F, 2.5);
+		expect(packets.length).toBe(2);
+		const level = new DataView(packets[0]);
+		expect(level.getUint16(2, false)).toBe(senecaMB.MSCRegisters.AUX3);
+		expect(level.getUint16(4, false)).toBe(2);
+		expect(modbus.getFloat32LEBS(level, 7)).toBe(2.5);
+		const command = new DataView(packets[1]);
+		expect(command.getUint16(2, false)).toBe(senecaMB.MSCRegisters.CMD);
+		expect(command.getUint16(4, false)).toBe(1);
+		expect(command.getUint16(7, false)).toBe(8); // set trigger level
+	});
+
+	test("Cold junction is written for measurement and generation, then made active", () => {
+		const packets = senecaMB.makeSetpointRequest(CommandType.SET_ColdJunction, 1.25);
+		expect(packets.length).toBe(3);
+		expect(new DataView(packets[0]).getUint16(2, false)).toBe(senecaMB.MSCRegisters.ColdJunction);
+		expect(modbus.getFloat32LEBS(new DataView(packets[0]), 7)).toBe(1.25);
+		expect(new DataView(packets[1]).getUint16(2, false)).toBe(senecaMB.MSCRegisters.GenColdJunction);
+		expect(modbus.getFloat32LEBS(new DataView(packets[1]), 7)).toBe(1.25);
+		const flags = new DataView(packets[2]);
+		expect(flags.getUint16(2, false)).toBe(senecaMB.MSCRegisters.CMD);
+		expect(flags.getUint16(4, false)).toBe(3);
+		expect(flags.getUint16(7, false)).toBe(2); // change flags
+		expect(flags.getUint16(9, false)).toBe(1); // set
+		expect(flags.getUint16(11, false)).toBe(0x1001); // manual cold junction, measurement and generation
+	});
+
+	test("Every request fits in one Bluetooth packet", () => {
+		const requests = [
+			[CommandType.SET_ColdJunction, 1.25], [CommandType.SET_UThreshold_F, 2.5], [CommandType.SET_ShutdownDelay, 300],
+			[CommandType.GEN_PulseTrain, 5, 10], [CommandType.GEN_Frequency, 100], [CommandType.GEN_LoadCell, 1.5],
+			[CommandType.SET_Sensitivity_uS, 5]
+		];
+		for (const [type, setpoint, setpoint2] of requests) {
+			for (const packet of senecaMB.makeSetpointRequest(type, setpoint, setpoint2)) {
+				expect(packet.byteLength).toBeLessThanOrEqual(20);
+			}
+		}
+	});
+
+	test("Pulse counting reports rising edges as ON and falling edges as OFF", () => {
+		// The meter gives the falling edges first (registers 150-151), then the rising edges (152-153)
+		const meas = senecaMB.parseMeasure(withCrc("19 03 08 00 07 00 00 00 09 00 00"), CommandType.PulseTrain);
+		expect(meas.Description).toBe("Pulse ON");
+		expect(meas.Value).toBe(9);
+		expect(meas.SecondaryDescription).toBe("Pulse OFF");
+		expect(meas.SecondaryValue).toBe(7);
 	});
 
 	test("Short serial number and mode answers are rejected", () => {
@@ -122,7 +223,13 @@ describe("Seneca requests and answers", () => {
 		expect(senecaMB.validateSetpoints(CommandType.SET_Uhigh, 5)).toBeNull();
 		expect(senecaMB.validateSetpoints(CommandType.SET_Uhigh, 28)).not.toBeNull();
 		expect(senecaMB.validateSetpoints(CommandType.SET_Ulow, -1)).not.toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.GEN_PulseTrain, 0x80000000, 100)).not.toBeNull();
 		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, 300)).toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, 0)).toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, senecaMB.MIN_POWER_OFF_DELAY_S)).toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, senecaMB.MAX_POWER_OFF_DELAY_S)).toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, 30)).not.toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, 3601)).not.toBeNull();
 		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, 70000)).not.toBeNull();
 	});
 });

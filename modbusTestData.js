@@ -830,6 +830,11 @@ let testTraces = [
 		"answer": "19 03 04 00 00 41 f0 52 26"
 	},
 	{
+		// Not captured : same answer at the register of the load cell setpoint (214)
+		"request": "19 03 00 d6 00 02 26 2b",
+		"answer": "19 03 04 00 00 41 f0 52 26"
+	},
+	{
 		"request": "19 10 00 fe 00 04 08 01 4d 00 00 01 4e 00 00 ff ff",
 		"answer": "19 10 00 fe 00 04 a3 e2"
 	},
