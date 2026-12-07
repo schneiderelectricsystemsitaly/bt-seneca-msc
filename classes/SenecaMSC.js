@@ -15,7 +15,6 @@ var CommandType = constants.CommandType;
 var ResultCode = constants.ResultCode;
 
 const RESET_POWER_OFF = 6;
-const SET_POWER_OFF = 7;
 const CLEAR_AVG_MIN_MAX = 5;
 const PULSE_CMD = 9;
 

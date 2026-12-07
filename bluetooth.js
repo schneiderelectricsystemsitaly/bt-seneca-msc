@@ -171,79 +171,79 @@ async function stateMachine() {
 
 	log.debug("State:" + btState.state);
 	switch (btState.state) {
-		case State.NOT_CONNECTED: // initial state on Start()
-			if (simulation) {
-				nextAction = fakePairDevice;
-			} else {
-				nextAction = btPairDevice;
-			}
-			break;
-		case State.CONNECTING: // waiting for connection to complete
-			nextAction = undefined;
-			break;
-		case State.DEVICE_PAIRED: // connection complete, acquire meter state
+	case State.NOT_CONNECTED: // initial state on Start()
+		if (simulation) {
+			nextAction = fakePairDevice;
+		} else {
+			nextAction = btPairDevice;
+		}
+		break;
+	case State.CONNECTING: // waiting for connection to complete
+		nextAction = undefined;
+		break;
+	case State.DEVICE_PAIRED: // connection complete, acquire meter state
+		if (simulation) {
+			nextAction = fakeSubscribe;
+		} else {
+			nextAction = btSubscribe;
+		}
+		break;
+	case State.SUBSCRIBING: // waiting for Bluetooth interfaces
+		nextAction = undefined;
+		if (btState.state_cpt > Math.floor(TIMEOUT_MS / DELAY_MS)) {
+			// Timeout, try to resubscribe
+			log.warn("Timeout in SUBSCRIBING");
+			btState.state = State.DEVICE_PAIRED;
+			btState.state_cpt = 0;
+		}
+		break;
+	case State.METER_INIT: // ready to communicate, acquire meter status
+		nextAction = meterInit;
+		break;
+	case State.METER_INITIALIZING: // reading the meter status
+		if (btState.state_cpt > Math.floor(TIMEOUT_MS / DELAY_MS)) {
+			log.warn("Timeout in METER_INITIALIZING");
+			// Timeout, try to resubscribe
 			if (simulation) {
 				nextAction = fakeSubscribe;
 			} else {
 				nextAction = btSubscribe;
 			}
-			break;
-		case State.SUBSCRIBING: // waiting for Bluetooth interfaces
-			nextAction = undefined;
-			if (btState.state_cpt > Math.floor(TIMEOUT_MS / DELAY_MS)) {
-				// Timeout, try to resubscribe
-				log.warn("Timeout in SUBSCRIBING");
-				btState.state = State.DEVICE_PAIRED;
-				btState.state_cpt = 0;
+			btState.state_cpt = 0;
+		}
+		nextAction = undefined;
+		break;
+	case State.IDLE: // ready to process commands from API
+		if (btState.command != null)
+			nextAction = processCommand;
+		else {
+			nextAction = refresh;
+		}
+		break;
+	case State.ERROR: // anytime an error happens
+		nextAction = disconnect;
+		break;
+	case State.BUSY: // while a command in going on
+		if (btState.state_cpt > Math.floor(TIMEOUT_MS / DELAY_MS)) {
+			log.warn("Timeout in BUSY");
+			// Timeout, try to resubscribe
+			if (simulation) {
+				nextAction = fakeSubscribe;
+			} else {
+				nextAction = btSubscribe;
 			}
-			break;
-		case State.METER_INIT: // ready to communicate, acquire meter status
-			nextAction = meterInit;
-			break;
-		case State.METER_INITIALIZING: // reading the meter status
-			if (btState.state_cpt > Math.floor(TIMEOUT_MS / DELAY_MS)) {
-				log.warn("Timeout in METER_INITIALIZING");
-				// Timeout, try to resubscribe
-				if (simulation) {
-					nextAction = fakeSubscribe;
-				} else {
-					nextAction = btSubscribe;
-				}
-				btState.state_cpt = 0;
-			}
-			nextAction = undefined;
-			break;
-		case State.IDLE: // ready to process commands from API
-			if (btState.command != null)
-				nextAction = processCommand;
-			else {
-				nextAction = refresh;
-			}
-			break;
-		case State.ERROR: // anytime an error happens
-			nextAction = disconnect;
-			break;
-		case State.BUSY: // while a command in going on
-			if (btState.state_cpt > Math.floor(TIMEOUT_MS / DELAY_MS)) {
-				log.warn("Timeout in BUSY");
-				// Timeout, try to resubscribe
-				if (simulation) {
-					nextAction = fakeSubscribe;
-				} else {
-					nextAction = btSubscribe;
-				}
-				btState.state_cpt = 0;
-			}
-			nextAction = undefined;
-			break;
-		case State.STOPPING:
-			nextAction = disconnect;
-			break;
-		case State.STOPPED: // after a disconnector or Stop() request, stops the state machine.
-			nextAction = undefined;
-			break;
-		default:
-			break;
+			btState.state_cpt = 0;
+		}
+		nextAction = undefined;
+		break;
+	case State.STOPPING:
+		nextAction = disconnect;
+		break;
+	case State.STOPPED: // after a disconnector or Stop() request, stops the state machine.
+		nextAction = undefined;
+		break;
+	default:
+		break;
 	}
 
 	btState.prev_state = btState.state;
@@ -482,7 +482,7 @@ async function disconnect() {
 		}
 		btState.btService = null;
 	}
-	catch { }
+	catch { /* already disconnected */ }
 	btState.state = State.STOPPED;
 }
 
@@ -567,7 +567,7 @@ async function btPairDevice() {
 		if (typeof (navigator.bluetooth?.getDevices) == "function"
 			&& !forceSelection) {
 			const availableDevices = await navigator.bluetooth.getDevices();
-			availableDevices.forEach(function (dev, index) {
+			availableDevices.forEach(function (dev) {
 				log.debug("Found authorized device :" + dev.name);
 				if (dev.name.startsWith("MSC"))
 					device = dev;
@@ -594,7 +594,7 @@ async function btPairDevice() {
 		if (btState.charRead != null) {
 			try {
 				btState.charRead.stopNotifications();
-			} catch (error) { }
+			} catch (error) { /* the interface is being closed anyway */ }
 		}
 		btState.charRead = null;
 		btState.charWrite = null;
@@ -643,7 +643,7 @@ async function btSubscribe() {
 					btState.btService = null;
 					await utils.sleep(100);
 				}
-			} catch (err) { }
+			} catch (err) { /* the service is replaced below */ }
 
 			server = await device.gatt.connect();
 			log.debug("> Found GATT server");
@@ -679,7 +679,7 @@ async function btSubscribe() {
 					btState.charRead.stopNotifications();
 				}
 				btState.btDevice?.gatt.disconnect();
-			} catch (error) { }
+			} catch (error) { /* the interface is being closed anyway */ }
 		}
 		btState.charRead = null;
 		btState.charWrite = null;
@@ -693,7 +693,6 @@ async function fakeSubscribe() {
 		btState.state = State.SUBSCRIBING;
 		btState.stats["subcribes"]++;
 		let device = btState.btDevice;
-		let server = null;
 
 		if (!device?.gatt?.connected) {
 			log.debug(`Connecting to GATT Server on ${device.name}...`);
@@ -702,7 +701,6 @@ async function fakeSubscribe() {
 		}
 		else {
 			log.debug("GATT already connected");
-			server = device.gatt;
 		}
 
 		btState.btService = {};

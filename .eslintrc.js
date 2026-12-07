@@ -6,6 +6,12 @@ module.exports = {
 	},
 	"extends": "eslint:recommended",
 	"overrides": [
+		{
+			"files": ["tests/**/*.js"],
+			"env": {
+				"jest": true
+			}
+		}
 	],
 	"parserOptions": {
 		"ecmaVersion": "latest",

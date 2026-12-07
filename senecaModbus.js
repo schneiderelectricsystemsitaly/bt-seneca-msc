@@ -397,10 +397,9 @@ function parseMeasure(buffer, mode) {
 
 /**
  * Reads the status flags from measurement mode
- * @param {CommandType} mode
  * @returns {ArrayBuffer} modbus RTU request to send
  */
-function makeQualityBitRequest(mode) {
+function makeQualityBitRequest() {
 	return modbus.makeFC3(SENECA_MB_SLAVE_ID, 1, MSCRegisters.MeasureFlags);
 }
 
@@ -416,10 +415,9 @@ function isQualityValid(buffer) {
 
 /**
  * Reads the generation flags status from the meter
- * @param {CommandType} mode
  * @returns {ArrayBuffer} modbus RTU request to send
  */
-function makeGenStatusRead(mode) {
+function makeGenStatusRead() {
 	return modbus.makeFC3(SENECA_MB_SLAVE_ID, 1, MSCRegisters.GenerationFlags);
 }
 
