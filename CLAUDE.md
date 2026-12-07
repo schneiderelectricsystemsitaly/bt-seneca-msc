@@ -4,69 +4,96 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a pure JavaScript API for the Seneca Multi Smart Calibrator (MSC) device, using Web Bluetooth. The project implements Modbus RTU over Bluetooth to communicate with industrial measurement and calibration equipment.
+Pure JavaScript API for the Seneca Multi Smart Calibrator (MSC), an industrial measurement/generation device. It speaks Modbus RTU (FC3 read / FC16 write, slave ID 25) over a Web Bluetooth serial service, and is designed to run in the browser (Chrome/Edge) with no Node.js runtime dependencies other than `loglevel`.
 
-## Development Commands
+## Commands
 
-### Testing
-- `npm test` - Run Jest tests with coverage reporting
-- `npm test -- --verbose` - Run tests with detailed output
+- `npm test` — run all Jest suites (jsdom, coverage always on, output in `coverage/`)
+- `npx jest tests/Execute.test.js` — run one test file
+- `npx jest tests/meterApi.test.js -t "Initial state" --coverage=false` — run one test by name
+- `npm run dev` — esbuild bundle to `dist/bt-seneca-msc.js` (unminified, inline sourcemap)
+- `npm run dist` — esbuild bundle to `dist/bt-seneca-msc.min.js` (+ linked `.map`)
+- `npx eslint . --ignore-pattern dist --ignore-pattern coverage --ignore-pattern codeql` — there is no lint script, and the code is expected to pass with no error. Rules live in `.eslintrc.js`: tabs, double quotes, semicolons, **CRLF line endings**. `package.json` asks for ESLint 10, which no longer reads eslintrc files, so linting only works with an older ESLint in `node_modules` until a flat config is added.
 
-### Building
-- `npm run dev` - Build unminified browserified version to `dist/bt-seneca-msc.js`
-- `npm run dist` - Build minified browserified version to `dist/bt-seneca-msc.min.js`
+The full suite takes about two minutes: `tests/Execute.test.js` and `tests/slowDevice.test.js` drive the real state machine with real timers.
 
-### Installation
-- `npm install` - Install dependencies
+## Architecture
 
-## Code Architecture
+Source files are CommonJS modules at the repository root (there is no `src/`, despite the README's tree).
 
-### Core Structure
-- **Entry Point**: `meterApi.js` - Main API exports, re-exports from `meterPublicAPI.js`
-- **Public API**: `meterPublicAPI.js` - External-facing API methods (Pair, Execute, GetState, etc.)
-- **Core Classes**: Located in `classes/` directory
-  - `SenecaMSC.js` - Main Bluetooth communication and Modbus operations
-  - `APIState.js` - State management for device connection and operations
-  - `Command.js` - Command object structure for device operations
-  - `CommandResult.js` - Results handling
-  - `MeterState.js` - Device state representation
+### Layers (top to bottom)
 
-### Communication Stack
-- **Bluetooth Layer**: `bluetooth.js` - Web Bluetooth API wrapper
-- **Modbus Layer**: 
-  - `modbusRtu.js` - Low-level Modbus RTU protocol implementation
-  - `senecaModbus.js` - Seneca MSC-specific Modbus commands and parsing
-- **Constants**: `constants.js` - Enums for CommandType, State, ResultCode
+1. `meterApi.js` — package entry point and the `MSC` global of the bundle. Only re-exports; sets the default log level to ERROR.
+2. `meterPublicAPI.js` — `Pair`, `Stop`, `Execute`, `SimpleExecute`, `GetState` and their `*JSON` twins (string in/out, for Blazor / ASP.NET interop). These functions never talk to the device: they read and write the shared state and wait for the state machine to act.
+3. `bluetooth.js` — Web Bluetooth pairing/GATT subscription, the state machine loop, `processCommand`, `refresh`, and `SendAndResponse` (one Modbus request/answer). Also holds the simulation mode.
+4. `classes/SenecaMSC.js` — device-level operations (`switchOff`, `writeSetpoints`, `changeMode`, `getMeasures`, …). It is constructed with the `SendAndResponse` function, so it does not know about Bluetooth.
+5. `senecaModbus.js` — MSC register map (`MSCRegisters`) and the `make*` / `parse*` pairs that turn a `CommandType` into packets and answers into `{Description, Value, Unit, …}` objects.
+6. `modbusRtu.js` — generic FC3/FC16 framing, CRC16, `ModbusError`, and the byte-swapped little-endian float/uint32 helpers (`*LEBS`) the device uses.
 
-### Testing Strategy
-The project uses Jest with jsdom environment. Due to Bluetooth hardware requirements, testing uses captured Modbus RTU packet traces (hex format) stored in `modbusTestData.js`. A simulation flag in the bluetooth module allows tests to run with pre-recorded device responses.
+### Shared state
 
-### TypeScript Integration
-- TypeScript source files expected in `ts/` directory
-- Compiled output goes to `js/` directory with source maps
-- Target: ES2021, CommonJS modules
+`classes/APIState.js` exports a singleton, `btState`, that every layer imports and mutates. It holds the state machine state, the Bluetooth handles, the current `command`, `lastMeasure` / `lastSetpoint`, the `meter` (`MeterState`: serial, mode, battery) and debug `stats`. `GetState()` is a projection of this object.
 
-### Key Patterns
-1. **Asynchronous State Machine**: 750ms polling cycle for device state updates
-2. **Command Queue**: Sequential command execution with automatic retry on communication errors
-3. **Safety First**: Device automatically set to OFF state before applying new generation setpoints
-4. **Error Handling**: Comprehensive error states and recovery mechanisms
+### State machine
 
-### Device Communication Flow
-1. Pair via Web Bluetooth (user gesture required)
-2. Establish Modbus RTU characteristics
-3. Initialize device state reading
-4. Enter polling loop (measurements/setpoints + error flags)
-5. Queue and execute user commands between polling cycles
+`bluetooth.stateMachine()` reschedules itself every 750 ms (20 ms in simulation) until the state is `STOPPED`. States are the display strings in `constants.State`. In `IDLE` each tick either runs the pending command or calls `refresh()` (mode, then measures or setpoints, battery every 10th refresh). Errors fall back to an earlier state (`DEVICE_PAIRED` or `METER_INIT`) so the loop reconnects and retries on its own; a GATT disconnect event does the same.
 
-### Build Output
-- **Development**: Browserified standalone `MSC` object (unminified)
-- **Production**: Browserified + uglified standalone `MSC` object
-- **TypeScript**: Compiled JS with declarations and source maps
+The loop awaits each action, so nothing inside an action may wait without a limit. `SendAndResponse` gives up after `RESPONSE_TIMEOUT_MS` (5 s) with a `ModbusError`; it also reassembles answers split over several notifications and ignores a complete answer that belongs to another request.
 
-## Important Notes
-- Web Bluetooth requires user gesture for initial pairing
-- Device communication has ~150ms latency per Modbus roundtrip
-- Generation commands include 2-3 second safety delays
-- Statistics reset sent 1s after mode changes for certain functions
-- Browser compatibility requires recent Chrome/Edge or similar Bluetooth-capable browsers
+There is **no command queue**: `btState.command` is a single slot. `Execute` waits up to 30 s for the slot to clear, then waits for `command.pending` to become false. `SimpleExecute` fails immediately if not paired or if another command is pending, and times out after 5 s.
+
+A command that fails is retried the next time the machine is `IDLE`, and reported with `error = true` after 3 failed attempts. While the meter is disconnected or silent the machine never reaches `IDLE`, so the command simply waits; this is relied upon by callers and must be kept.
+
+### Compatibility
+
+The library has users (including Blazor applications through the `*JSON` functions). Inputs that were accepted must stay accepted: `senecaModbus.validateSetpoints()` only produces log warnings, and unknown command types still switch the meter OFF and succeed. `lastMeasure` and `lastSetpoint` are never null: a failed reading keeps the previous object.
+
+### Command execution order (`processCommand`)
+
+1. Always write mode OFF first, so setpoints are never changed during active generation.
+2. Write setpoints for generation and setting commands.
+3. Write the new mode (skipped for settings and OFF). `changeMode` then sleeps 1 s and sends a follow-up for some modes: clear statistics for V/mV/mA/PulseTrain measurement, start command for `GEN_PulseTrain` / `GEN_Frequency`. It ends by resetting the device's auto power-off.
+4. `refresh()` so that `GetState()` is valid as soon as the command completes.
+
+### CommandType ranges
+
+`constants.CommandType` values are the device's mode register values and the ranges carry meaning: 1–37 measurement, 100 OFF, 101–137 generation, >1000 settings (library-only, never written as a mode). `utils.isMeasurement/isGeneration/isSetting` implement this and exist as free functions because commands arriving through the JSON API have lost their `Command` methods.
+
+`Continuity` (41) is not a device mode: it is emulated with `Cu50_2W` plus a threshold, tracked by `btState.continuity`. The threshold is `btState.continuityThreshold` (75 Ω by default), changed with `SET_ContinuityThreshold`, a setting that sends nothing to the meter. For this mode `error` ignores the meter's error flag, which is a temperature range check raised by a plain short circuit; it only tells that the resistance is not a number.
+
+### Adding a new measurement or generation function
+
+Touch every `switch` on the mode in `senecaModbus.js` (`makeMeasureRequest`/`parseMeasure` or `makeSetpointRequest`/`makeSetpointRead`/`parseSetpointRead`), `Command.defaultSetpoint()`, and any follow-up needed in `SenecaMSC.changeMode`. The simulated tests loop over every `CommandType`, so a new type also needs traces (below).
+
+## Testing without hardware
+
+`bluetooth.SetSimulation(true)` replaces pairing/subscription with fakes and makes `SendAndResponse` answer from `fakeResponse()`:
+
+- A few answers are forged (current mode echoes the last command's type; default FC3/FC16 answers), with `$$$$` replaced by a computed CRC.
+- Otherwise the request hex string is looked up in `modbusTestData.testTraces` — real captured request/answer pairs. If several match, one is picked at random. Matching is on the exact request bytes, so changing how a packet is built can silently stop matching and fall back to the default answer.
+- `GEN_Frequency` is skipped in the tests because no trace was captured for it.
+
+`tests/meterApi.test.js` runs without simulation (API shape, and failure paths when no Bluetooth is available); `tests/fakeBluetooth.test.js` and `tests/Execute.test.js` run with it. `btState` is a module singleton, so tests within a file share connection state and depend on order.
+
+Timing behaviour is tested without the simulation flag:
+
+- `tests/responseTiming.test.js` calls `SendAndResponse` under Jest fake timers, with answers that are late, missing, fragmented or foreign.
+- `tests/slowDevice.test.js` installs `tests/fakeDevice.js` as `navigator.bluetooth` and runs the real pairing and state machine against it. The fake device controls answer delays, fragmentation and silence, remembers the meter mode, and otherwise answers from the same traces.
+- `tests/modbus.test.js` and `tests/senecaMSC.test.js` are plain unit tests of the protocol layers.
+
+## Build and release
+
+- `scripts/build.js` bundles `meterApi.js` as an IIFE with global name `MSC` (target ES2021) and appends a footer for CommonJS/AMD consumers.
+- `dist/` is listed in `.gitignore` but its three files are tracked and committed on release; `index.html` (the GitHub Pages demo) loads `./dist/bt-seneca-msc.js`.
+- `.github/workflows/publish.yml` runs on every push to `main`: `npm ci`, `npm audit`, `npm test`, `npm pack` (whose `prepack` rebuilds both bundles), then publishes to npm only if the `package.json` version is not already published. A release is therefore: bump the version, rebuild `dist/`, push to `main`. A failing `npm audit` blocks the release.
+- `tsconfig.json` and `.eslintrc.json` refer to a `ts/` directory that does not exist; the project is plain JavaScript.
+
+## Things to know before editing
+
+- `Pair()` must be called from a user gesture; `Execute()` will also start pairing if the state machine is not running.
+- `meterPublicAPI.js` requires `meterApi.js`, which requires it back. Use the imported module lazily (inside functions), not at load time, and load `meterApi.js` first in tests and scripts.
+- The register map in `senecaModbus.js` partly differs from Seneca's Modbus manual (MI005270), for example for thermocouple and load cell measurements. The functions marked as tested in the README were validated on a real meter with the registers in the code; do not "correct" them from the manual without a device.
+- `SET_Ulow` and `SET_Uhigh` take volts in the API but are written to the device as a fraction of `constants.MAX_U_GEN` (27 V).
+- Some settings are not plain register writes, because the meter only applies them through its CMD register (107): `SET_ShutdownDelay` is CMD 7 with the seconds in AUX1 (writing register 142 alone can switch the meter off), `SET_UThreshold_F` is CMD 8 with the level in AUX3, and `SET_ColdJunction` writes the two values then sets the manual cold junction flags with CMD 2.
+- The meter counts level changes, not pulses: `GEN_PulseTrain` writes twice the requested count. Pulse and frequency ticks are 50 µs, and a tick count of 0 freezes the output, so `makeGenTicks` never returns 0 for a usable frequency.
+- `MSC.GetJsonTraces()` and the `logging` flag in `bluetooth.js` (stores packets in `localStorage["ModbusRTUtrace"]`) are how new traces are captured from a real device; `logging` has no setter and must be switched on in the source.

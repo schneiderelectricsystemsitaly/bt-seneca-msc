@@ -15,7 +15,6 @@ var CommandType = constants.CommandType;
 var ResultCode = constants.ResultCode;
 
 const RESET_POWER_OFF = 6;
-const SET_POWER_OFF = 7;
 const CLEAR_AVG_MIN_MAX = 5;
 const PULSE_CMD = 9;
 
@@ -81,37 +80,45 @@ class SenecaMSC {
 	/**
      * Reads the measurements from the meter, including error flags
      * May throw ModbusError
+     * May throw if the answer is lost : the caller never gets a null measurement
      * @param {CommandType} mode current meter mode 
-     * @returns {array|null} measurement array (units, values, error flag)
+     * @returns {object} measurement (description, value, unit, error flag)
      */
 	async getMeasures(mode) {
 		log.debug("\t\tReading measures");
 		var valid = await this.getQualityValid();
 		var response = await this.SendAndResponse(senecaMB.makeMeasureRequest(mode));
-		if (response != null) {
-			var meas = senecaMB.parseMeasure(response, mode);
-			meas["error"] = !valid;
-			return meas;
+		if (response == null) {
+			throw new Error("No answer to the measure request");
 		}
-		return null;
+		var meas = senecaMB.parseMeasure(response, mode);
+		if (mode == CommandType.Continuity) {
+			// The meter's error flag is a temperature range check of the RTD used to read the resistance.
+			// It is raised by a short circuit, which is a good continuity : only the resistance value counts.
+			meas["error"] = !Number.isFinite(meas["SecondaryValue"]);
+		} else {
+			meas["error"] = !valid;
+		}
+		return meas;
 	}
 
 	/**
      * Reads the active setpoints from the meter, including error flags
      * May throw ModbusError
+     * May throw if the answer is lost : the caller never gets a null setpoint
      * @param {CommandType} mode current meter mode 
-     * @returns {array|null} setpoints array (units, values, error flag)
+     * @returns {object} setpoint (description, value, unit, error flag)
      */
 	async getSetpoints(mode) {
 		log.debug("\t\tReading setpoints");
 		var valid = await this.getGenQualityValid(mode);
 		var response = await this.SendAndResponse(senecaMB.makeSetpointRead(mode));
-		if (response != null) {
-			var results = senecaMB.parseSetpointRead(response, mode);
-			results["error"] = !valid;
-			return results;
+		if (response == null) {
+			throw new Error("No answer to the setpoint request");
 		}
-		return null;
+		var results = senecaMB.parseSetpointRead(response, mode);
+		results["error"] = !valid;
+		return results;
 	}
 
 	/**
@@ -125,7 +132,10 @@ class SenecaMSC {
 		if (packet == null)
 			return ResultCode.FAILED_NO_RETRY;
 
-		await this.SendAndResponse(packet);
+		var response = await this.SendAndResponse(packet);
+		if (!modbus.parseFC16checked(response, 0)) {
+			return ResultCode.FAILED_SHOULD_RETRY;
+		}
 		await utils.sleep(100);
 
 		return ResultCode.SUCCESS;
@@ -140,28 +150,22 @@ class SenecaMSC {
      * @returns {ResultCode} result of the operation
      */
 	async writeSetpoints(command_type, setpoint, setpoint2) {
-		var startGen;
 		log.debug("\t\tSetting command:"+ command_type + ", setpoint: " + setpoint + ", setpoint 2: " + setpoint2);
+		if (command_type == CommandType.SET_ContinuityThreshold) {
+			// Not a meter setting : the continuity is decided by the library, from the resistance read.
+			// A threshold that cannot be used keeps the previous one.
+			if (senecaMB.validateSetpoints(command_type, setpoint) == null) {
+				btState.continuityThreshold = setpoint;
+			}
+			return ResultCode.SUCCESS;
+		}
 		var packets = senecaMB.makeSetpointRequest(command_type, setpoint, setpoint2);
 
 		for(const p of packets) {
 			var response = await this.SendAndResponse(p);
-			if (response != null && !modbus.parseFC16checked(response, 0)) {
+			if (!modbus.parseFC16checked(response, 0)) {
 				return ResultCode.FAILED_SHOULD_RETRY;
 			}
-		}
-        
-		// Special handling of the SET Delay command
-		switch (command_type) {
-		case CommandType.SET_ShutdownDelay:
-			startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.CMD, [RESET_POWER_OFF]);
-			response = await this.SendAndResponse(startGen);
-			if (!modbus.parseFC16checked(response, 1)) {
-				return ResultCode.FAILED_NO_RETRY;
-			}
-			break;
-		default:
-			break;
 		}
 		return ResultCode.SUCCESS;
 	}
@@ -212,7 +216,7 @@ class SenecaMSC {
 	}
 
 	/**
-     * Disable auto power off to the meter
+     * Restarts the auto power off countdown of the meter. It does not disable it.
      * May throw ModbusError
      * @returns {ResultCode} result of the operation
      */
@@ -240,7 +244,7 @@ class SenecaMSC {
 		var response = await this.SendAndResponse(packet);
 
 		if (!modbus.parseFC16checked(response, 0)) {
-			log.error("Could not generate modbus packet for command type", command_type);
+			log.error("Meter did not confirm the mode change for command type", command_type);
 			return ResultCode.FAILED_NO_RETRY;
 		}
 

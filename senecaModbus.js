@@ -5,11 +5,26 @@
 var modbus = require("./modbusRtu");
 var constants = require("./constants");
 var utils = require("./utils");
-const { Command } = require("./meterApi");
 const { btState } = require("./classes/APIState");
 
 var CommandType = constants.CommandType;
 const SENECA_MB_SLAVE_ID = modbus.SENECA_MB_SLAVE_ID; // Modbus RTU slave ID
+
+// Generation uses 20 kHz ticks, one tick minimum for each half period
+const MAX_GEN_FREQUENCY_HZ = 10000;
+const GEN_TICKS_PER_SECOND = 20000;
+
+// Values of the CMD register used to apply settings
+const CMD_SET_FLAGS = 2; // AUX1 = FLAGS_SET or FLAGS_CLEAR, AUX2 = mask
+const CMD_SET_POWER_OFF_DELAY = 7; // AUX1 = delay in seconds
+const CMD_SET_TRIGGER_LEVEL = 8; // AUX3 = level
+const FLAGS_SET = 1;
+const FLAG_MANUAL_COLD_JUNCTION_MEAS = 0x1000;
+const FLAG_MANUAL_COLD_JUNCTION_GEN = 0x0001;
+
+// Auto power off delays accepted by the meter : 0 (disabled) or this range
+const MIN_POWER_OFF_DELAY_S = 60;
+const MAX_POWER_OFF_DELAY_S = 3600;
 
 /*
  * Modbus registers map. Each register is 2 bytes wide.
@@ -18,6 +33,7 @@ const MSCRegisters = {
 	SerialNumber: 10,
 	CurrentMode: 100,
 	MeasureFlags: 102,
+	AUX3: 104,
 	CMD: 107,
 	AUX1: 108,
 	LoadCellMeasure: 114,
@@ -42,9 +58,10 @@ const MSCRegisters = {
 	GEN_AUX1: 208,
 	CurrentSetpoint: 210,
 	VoltageSetpoint: 212,
-	LoadCellSetpoint: 216,
+	LoadCellSetpoint: 214,
 	ThermoTemperatureSetpoint: 220,
 	RTDTemperatureSetpoint: 228,
+	GenColdJunction: 240,
 	PulsesCount: 252,
 	FrequencyTICK1: 254,
 	FrequencyTICK2: 256,
@@ -89,7 +106,7 @@ function parseBattery(buffer) {
  */
 function parseSerialNumber(buffer) {
 	var registers = modbus.parseFC3(buffer);
-	if (registers.length < 4) {
+	if (registers == null || registers.byteLength < 4) {
 		throw new Error("Invalid serial number response");
 	}
 	const val1 = registers.getUint16(0, false);
@@ -109,7 +126,7 @@ function parseSerialNumber(buffer) {
  */
 function parseCurrentMode(buffer, currentMode) {
 	var registers = modbus.parseFC3(buffer);
-	if (registers.length < 2) {
+	if (registers == null || registers.byteLength < 2) {
 		throw new Error("Invalid mode response");
 	}
 	const val1 = registers.getUint16(0, false);
@@ -119,7 +136,7 @@ function parseCurrentMode(buffer, currentMode) {
 	}
 	const value = utils.Parse(CommandType, val1);
 	if (value == null)
-		throw new Error("Unknown meter mode : " + value);
+		throw new Error("Unknown meter mode : " + val1);
 
 	if (val1 == constants.ContinuityImpl && btState.continuity)
 	{
@@ -228,7 +245,7 @@ function makeMeasureRequest(mode) {
 	case CommandType.PulseTrain:
 		return modbus.makeFC3(SENECA_MB_SLAVE_ID, 4, MSCRegisters.PulseOFFMeasure); // ON-OFF
 	case CommandType.LoadCell:
-		return modbus.makeFC3(SENECA_MB_SLAVE_ID, 4, MSCRegisters.LoadCell);
+		return modbus.makeFC3(SENECA_MB_SLAVE_ID, 4, MSCRegisters.LoadCellMeasure);
 	case CommandType.mA_passive:
 	case CommandType.mA_active:
 	case CommandType.V:
@@ -262,6 +279,7 @@ function parseMeasure(buffer, mode) {
 	case CommandType.THERMO_N:
 	case CommandType.THERMO_R:
 	case CommandType.THERMO_S:
+	case CommandType.THERMO_T:
 		meas = modbus.getFloat32LEBS(responseFC3, 0);
 		var value = Math.round(meas * 100) / 100;
 		return {
@@ -306,7 +324,7 @@ function parseMeasure(buffer, mode) {
 		meas2 = modbus.getFloat32LEBS(responseFC3, 4);
 		return {
 			"Description": "Continuity",
-			"Value": (meas2 < constants.ContinuityThresholdOhms) ? 1 : 0,
+			"Value": (meas2 < btState.continuityThreshold) ? 1 : 0,
 			"Unit": "None",
 			"SecondaryDescription": "Resistance",
 			"SecondaryValue": Math.round(meas2 * 10) / 10,
@@ -360,8 +378,9 @@ function parseMeasure(buffer, mode) {
 			"Timestamp": new Date().toISOString()
 		};
 	case CommandType.PulseTrain:
-		meas = modbus.getUint32LEBS(responseFC3, 0);
-		meas2 = modbus.getUint32LEBS(responseFC3, 4);
+		// The meter gives the count of falling edges first, then the count of rising edges
+		meas = modbus.getUint32LEBS(responseFC3, 4);
+		meas2 = modbus.getUint32LEBS(responseFC3, 0);
 		// Soglia e sensibilità mancanti
 		return {
 			"Description": "Pulse ON",
@@ -394,10 +413,9 @@ function parseMeasure(buffer, mode) {
 
 /**
  * Reads the status flags from measurement mode
- * @param {CommandType} mode
  * @returns {ArrayBuffer} modbus RTU request to send
  */
-function makeQualityBitRequest(mode) {
+function makeQualityBitRequest() {
 	return modbus.makeFC3(SENECA_MB_SLAVE_ID, 1, MSCRegisters.MeasureFlags);
 }
 
@@ -413,10 +431,9 @@ function isQualityValid(buffer) {
 
 /**
  * Reads the generation flags status from the meter
- * @param {CommandType} mode
  * @returns {ArrayBuffer} modbus RTU request to send
  */
-function makeGenStatusRead(mode) {
+function makeGenStatusRead() {
 	return modbus.makeFC3(SENECA_MB_SLAVE_ID, 1, MSCRegisters.GenerationFlags);
 }
 
@@ -439,13 +456,72 @@ function parseGenStatus(buffer, mode) {
 
 
 /**
+ * Checks that the setpoints of a command make sense for the meter.
+ * The result is advisory : the command is still executed, as it always was.
+ * @param {CommandType} mode generation or setting command
+ * @param {number} setpoint first setpoint
+ * @param {number} setpoint2 second setpoint (frequency in Hz for pulses)
+ * @returns {string|null} description of the problem, or null if the setpoints are valid
+ */
+function validateSetpoints(mode, setpoint, setpoint2) {
+	const isPositive = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+	const isInRange = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+
+	switch (mode) {
+	case CommandType.GEN_Frequency:
+		if (!isPositive(setpoint) || setpoint > MAX_GEN_FREQUENCY_HZ)
+			return "Frequency must be above 0 and at most " + MAX_GEN_FREQUENCY_HZ + " Hz";
+		break;
+	case CommandType.GEN_PulseTrain:
+		if (!isInRange(setpoint, 0, 0x7FFFFFFF))
+			return "Pulses count must be a positive number";
+		if (!isPositive(setpoint2) || setpoint2 > MAX_GEN_FREQUENCY_HZ)
+			return "Pulses frequency must be above 0 and at most " + MAX_GEN_FREQUENCY_HZ + " Hz";
+		break;
+	case CommandType.SET_Ulow:
+	case CommandType.SET_Uhigh:
+	case CommandType.SET_UThreshold_F:
+		if (!isInRange(setpoint, 0, constants.MAX_U_GEN))
+			return "Voltage must be between 0 and " + constants.MAX_U_GEN + " V";
+		break;
+	case CommandType.SET_ShutdownDelay:
+		if (setpoint !== 0 && !isInRange(setpoint, MIN_POWER_OFF_DELAY_S, MAX_POWER_OFF_DELAY_S))
+			return "Delay must be 0 (no auto power off) or between " + MIN_POWER_OFF_DELAY_S + " and " + MAX_POWER_OFF_DELAY_S + " s";
+		break;
+	case CommandType.SET_ContinuityThreshold:
+		if (!isPositive(setpoint))
+			return "Continuity threshold must be above 0 Ohm";
+		break;
+	default:
+		break;
+	}
+	return null;
+}
+
+/**
+ * Splits the period of a frequency into the durations of the two levels.
+ * The meter counts 50 µs ticks and a duration of 0 tick freezes its output for hours,
+ * so each level lasts one tick at least when the frequency is a usable number.
+ * @param {number} frequency in Hz
+ * @returns {number[]} TICK1 and TICK2
+ */
+function makeGenTicks(frequency) {
+	var total = Math.round(GEN_TICKS_PER_SECOND / frequency);
+	if (typeof frequency === "number" && Number.isFinite(frequency) && frequency > 0) {
+		total = Math.max(total, 2);
+	}
+	const tick1 = Math.floor(total / 2);
+	return [tick1, total - tick1];
+}
+
+/**
  * Returns a buffer with the modbus-rtu request to be sent to Seneca
  * @param {CommandType} mode generation mode
  * @param {number} setpoint the value to set (mV/V/A/Hz/°C) except for pulses num_pulses
  * @param {number} setpoint2 frequency in Hz
  */
 function makeSetpointRequest(mode, setpoint, setpoint2) {
-	var TEMP, registers;
+	var ticks, registers;
 	var dt = new ArrayBuffer(4);
 	var dv = new DataView(dt);
 
@@ -489,11 +565,9 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 		dt = new ArrayBuffer(8); // 2 Uint32
 		dv = new DataView(dt);
 
-		// See Senecal manual manual
-		// Max 20kHZ gen
-		TEMP = Math.round(20000 / setpoint, 0);
-		dv.setUint32(0, Math.floor(TEMP / 2), false); // TICK1
-		dv.setUint32(4, TEMP - Math.floor(TEMP / 2), false); // TICK2
+		ticks = makeGenTicks(setpoint);
+		dv.setUint32(0, ticks[0], false); // TICK1
+		dv.setUint32(4, ticks[1], false); // TICK2
 
 		// Byte-swapped little endian
 		registers = [dv.getUint16(2, false), dv.getUint16(0, false),
@@ -505,13 +579,12 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 		dt = new ArrayBuffer(12); // 3 Uint32 
 		dv = new DataView(dt);
 
-		// See Senecal manual manual
-		// Max 20kHZ gen
-		TEMP = Math.round(20000 / setpoint2, 0);
+		ticks = makeGenTicks(setpoint2);
 
-		dv.setUint32(0, setpoint, false); // NUM_PULSES
-		dv.setUint32(4, Math.floor(TEMP / 2), false); // TICK1
-		dv.setUint32(8, TEMP - Math.floor(TEMP / 2), false); // TICK2
+		// The meter counts the level changes : two for each pulse
+		dv.setUint32(0, 2 * setpoint, false); // NUM_PULSES
+		dv.setUint32(4, ticks[0], false); // TICK1
+		dv.setUint32(8, ticks[1], false); // TICK2
 
 		registers = [dv.getUint16(2, false), dv.getUint16(0, false)];
 		var p1 = modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.PulsesCount, registers); // must split in two to stay <= 20 bytes for the full rtu packet
@@ -521,12 +594,19 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 		var p2 = modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.FrequencyTICK1, registers);
 		return [p1, p2];
 	case CommandType.SET_UThreshold_F:
-		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.ThresholdU_Freq, sp)]; // U min for freq measurement
+		// U min for freq measurement. The command makes the meter load the level, a write to ThresholdU_Freq does not.
+		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.AUX3, sp),
+			modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.CMD, [CMD_SET_TRIGGER_LEVEL])];
 	case CommandType.SET_Sensitivity_uS:
 		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.Sensibility_uS_OFF,
 			[spInt[0], spInt[1], spInt[0], spInt[1]])]; // uV for pulse train measurement to ON / OFF
 	case CommandType.SET_ColdJunction:
-		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.ColdJunction, sp)]; // unclear unit
+		// Voltage of the thermocouple at the cold junction temperature, in mV.
+		// The meter only uses it when the manual cold junction flags are set.
+		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.ColdJunction, sp),
+			modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.GenColdJunction, sp),
+			modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.CMD,
+				[CMD_SET_FLAGS, FLAGS_SET, FLAG_MANUAL_COLD_JUNCTION_MEAS | FLAG_MANUAL_COLD_JUNCTION_GEN])];
 	case CommandType.SET_Ulow:
 		modbus.setFloat32LEBS(dv, 0, setpoint / constants.MAX_U_GEN); // Must convert V into a % 0..MAX_U_GEN
 		var sp2 = [dv.getUint16(0, false), dv.getUint16(2, false)];
@@ -536,7 +616,11 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 		var sp3 = [dv.getUint16(0, false), dv.getUint16(2, false)];
 		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.GenUhighPerc, sp3)]; // U high for freq / pulse gen            
 	case CommandType.SET_ShutdownDelay:
-		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.PowerOffDelay, setpoint)]; // delay in sec
+		// Delay in sec. The command also restarts the countdown : writing PowerOffDelay alone
+		// can switch the meter off, when the previous countdown has already expired.
+		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.CMD, [CMD_SET_POWER_OFF_DELAY, Math.round(setpoint)])];
+	case CommandType.SET_ContinuityThreshold:
+		return []; // Kept by the library, see SenecaMSC.writeSetpoints
 	case CommandType.OFF:
 		return []; // No setpoint
 	default:
@@ -683,5 +767,6 @@ function parseSetpointRead(buffer, mode) {
 module.exports = {
 	MSCRegisters, makeSerialNumber, makeCurrentMode, makeBatteryLevel, parseBattery, parseSerialNumber,
 	parseCurrentMode, makeModeRequest, makeMeasureRequest, parseMeasure, makeQualityBitRequest, isQualityValid,
-	makeGenStatusRead, parseGenStatus, makeSetpointRequest, makeSetpointRead, parseSetpointRead
+	makeGenStatusRead, parseGenStatus, validateSetpoints, makeSetpointRequest, makeSetpointRead, parseSetpointRead,
+	MAX_GEN_FREQUENCY_HZ, MIN_POWER_OFF_DELAY_S, MAX_POWER_OFF_DELAY_S
 };

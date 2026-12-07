@@ -1,7 +1,6 @@
 const MeterState = require("../classes/MeterState");
 const MSC = require("../meterApi");
 const bluetooth = require("../bluetooth");
-var log = require("loglevel");
 
 /*
 // This prevents jest from adding verbose headers to the logs when the --verbose is set
@@ -15,7 +14,6 @@ log.trace = console.trace;
 log.error = console.error;
 log.warn = console.warn;
 */
-var CommandType = MSC.CommandType;
 bluetooth.SetSimulation(true);
 
 describe("Simulated device basic testing", () => {

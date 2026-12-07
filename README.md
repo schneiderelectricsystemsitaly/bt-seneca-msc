@@ -370,6 +370,20 @@ async function startMonitoring() {
 | Frequency reading | ✅ Tested | Leading/falling edge frequency |
 | Pulse counting | ✅ Tested 0-10kHz | Leading/falling edge counts |
 | Load cell | ✅ Not tested | Imbalance mV/V |
+| Continuity (`Continuity`) | ⚠️ Basic testing | 1 (continuous) or 0, and resistance (Ω) |
+
+#### Continuity check
+
+The meter has no continuity function: the library puts it in `Cu50_2W` measurement and compares the resistance with a threshold (75 Ω unless changed with `SET_ContinuityThreshold`). `Value` is 1 when the resistance is below the threshold, `SecondaryValue` is the resistance.
+
+Limits to know:
+
+- **Static checks only.** There is about one reading per second, filtered by the meter. A contact that opens for a fraction of a second is not seen, and there is no sound from the library.
+- **Unpowered circuits only.** The meter injects a small measuring current; a voltage on the circuit gives a meaningless result.
+- **Two wires.** The resistance of the leads and contacts is included in the reading.
+- **`error` only tells that the resistance could not be read.** A short or an open circuit is outside the temperature range of the RTD, so the meter shows a range error (and may beep) while the result of the library is valid.
+- **The meter itself reports `Cu50_2W`.** After the page is reloaded the library shows this mode with a temperature until `Continuity` is sent again.
+- Set the threshold before starting the check: like every setting, `SET_ContinuityThreshold` switches the meter to OFF. The threshold is kept by the library until the page is reloaded, not by the meter.
 
 ### Generation
 
@@ -391,7 +405,9 @@ async function startMonitoring() {
 | High level voltage | `SET_Uhigh` | 0-27V | ✅ Tested |
 | Pulse width threshold | `SET_Sensitivity_uS` | 1-∞ μs | ⚠️ Not tested |
 | Voltage threshold | `SET_UThreshold_F` | 0-27V | ⚠️ Not tested |
-| Cold junction compensation | `SET_ColdJunction` | Various | ⚠️ Not tested |
+| Cold junction compensation | `SET_ColdJunction` | mV of the thermocouple at the cold junction temperature. Switches the meter to manual cold junction, and the meter remembers it. | ⚠️ Not tested |
+| Auto power-off delay | `SET_ShutdownDelay` | 0 (never) or 60-3600 s | ⚠️ Not tested |
+| Continuity threshold | `SET_ContinuityThreshold` | Above 0 Ω, default 75 Ω. Kept by the library, not by the meter. | ⚠️ Not tested |
 
 ### Not Implemented Features
 
@@ -401,7 +417,6 @@ async function startMonitoring() {
 - Clock read/sync
 - Firmware version read
 - mV/V to kg conversion
-- Automatic switch off delay
 
 ## Performance
 

@@ -1,7 +1,5 @@
-const MeterState = require("../classes/MeterState");
 const MSC = require("../meterApi");
 const bluetooth = require("../bluetooth");
-var log = require("loglevel");
 
 /*
 // This prevents jest from adding verbose headers to the logs when the --verbose is set
@@ -57,7 +55,7 @@ describe("Executing commands with simulated device", () => {
 				expect(result).toHaveProperty("setpoint");
 				expect(result.pending).toBeFalsy();
 				expect(result.error).toBeFalsy();
-				console.log('command=%s -> %s', comm, result);
+				console.log("command=%s -> %s", comm, result);
 				if (comm.isGeneration()) {
 					expect(result.setpoint).toBe(5);
 					expect(result.setpoint2).toBe(1.2);
@@ -88,9 +86,64 @@ describe("Executing commands with simulated device", () => {
 				}
 				expect(result.success).toBeTruthy();
 				expect(result.message).not.toBeNull();
-				console.log('SimpleExecuteJSON=%s -> %s', comm, result);
+				console.log("SimpleExecuteJSON=%s -> %s", comm, result);
 			}
 		}
 	});
-});
 
+	test("Setting commands are executed", async () => {
+		const settings = [
+			[CommandType.SET_Ulow, 5.0], [CommandType.SET_Uhigh, 5.0], [CommandType.SET_UThreshold_F, 5.0],
+			[CommandType.SET_Sensitivity_uS, 5.0], [CommandType.SET_ColdJunction, 1.25],
+			[CommandType.SET_ShutdownDelay, 300], [CommandType.SET_ShutdownDelay, 0],
+			[CommandType.SET_ContinuityThreshold, 75]
+		];
+		for (const [ctype, setpoint] of settings) {
+			const result = await MSC.Execute(MSC.Command.CreateOneSP(ctype, setpoint));
+			expect(result.pending).toBeFalsy();
+			expect(result.error).toBeFalsy();
+		}
+		const state = await MSC.GetState();
+		expect(state.ready).toBeTruthy();
+	});
+
+	test("Commands accepted by previous versions are still accepted", async () => {
+		const lenient = [
+			new MSC.Command(CommandType.NONE_UNKNOWN),
+			new MSC.Command(39),
+			MSC.Command.CreateOneSP(CommandType.GEN_PulseTrain, 10),
+			MSC.Command.CreateOneSP(CommandType.SET_Uhigh, 100),
+			MSC.Command.CreateOneSP(CommandType.SET_ShutdownDelay, 5),
+			MSC.Command.CreateOneSP(CommandType.SET_ShutdownDelay, 65535),
+			MSC.Command.CreateOneSP(CommandType.GEN_Frequency, 20000),
+			new MSC.Command(CommandType.OFF)
+		];
+		for (const command of lenient) {
+			const result = await MSC.Execute(command);
+			expect(result.pending).toBeFalsy();
+			expect(result.error).toBeFalsy();
+		}
+	});
+
+	test("Commands that cannot be executed fail without blocking the API", async () => {
+		// Used to be retried forever, and Execute never returned
+		const impossible = MSC.Command.CreateOneSP(2000, 1.0);
+		const result = await MSC.Execute(impossible);
+		expect(result.pending).toBeFalsy();
+		expect(result.error).toBeTruthy();
+
+		const simple = await MSC.SimpleExecute(MSC.Command.CreateOneSP(2000, 1.0));
+		expect(simple.success).toBeFalsy();
+
+		// The API still works afterwards
+		const after = await MSC.Execute(MSC.Command.CreateOneSP(CommandType.GEN_V, 1.0));
+		expect(after.pending).toBeFalsy();
+		expect(after.error).toBeFalsy();
+	});
+
+	test("Stop succeeds after commands", async () => {
+		expect(await MSC.Stop()).toBeTruthy();
+		const state = await MSC.GetState();
+		expect(state.ready).toBeFalsy();
+	});
+});
