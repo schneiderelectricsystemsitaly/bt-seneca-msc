@@ -5,11 +5,13 @@
 var modbus = require("./modbusRtu");
 var constants = require("./constants");
 var utils = require("./utils");
-const { Command } = require("./meterApi");
 const { btState } = require("./classes/APIState");
 
 var CommandType = constants.CommandType;
 const SENECA_MB_SLAVE_ID = modbus.SENECA_MB_SLAVE_ID; // Modbus RTU slave ID
+
+// Generation uses 20 kHz ticks, one tick minimum for each half period
+const MAX_GEN_FREQUENCY_HZ = 10000;
 
 /*
  * Modbus registers map. Each register is 2 bytes wide.
@@ -89,7 +91,7 @@ function parseBattery(buffer) {
  */
 function parseSerialNumber(buffer) {
 	var registers = modbus.parseFC3(buffer);
-	if (registers.length < 4) {
+	if (registers == null || registers.byteLength < 4) {
 		throw new Error("Invalid serial number response");
 	}
 	const val1 = registers.getUint16(0, false);
@@ -109,7 +111,7 @@ function parseSerialNumber(buffer) {
  */
 function parseCurrentMode(buffer, currentMode) {
 	var registers = modbus.parseFC3(buffer);
-	if (registers.length < 2) {
+	if (registers == null || registers.byteLength < 2) {
 		throw new Error("Invalid mode response");
 	}
 	const val1 = registers.getUint16(0, false);
@@ -119,7 +121,7 @@ function parseCurrentMode(buffer, currentMode) {
 	}
 	const value = utils.Parse(CommandType, val1);
 	if (value == null)
-		throw new Error("Unknown meter mode : " + value);
+		throw new Error("Unknown meter mode : " + val1);
 
 	if (val1 == constants.ContinuityImpl && btState.continuity)
 	{
@@ -228,7 +230,7 @@ function makeMeasureRequest(mode) {
 	case CommandType.PulseTrain:
 		return modbus.makeFC3(SENECA_MB_SLAVE_ID, 4, MSCRegisters.PulseOFFMeasure); // ON-OFF
 	case CommandType.LoadCell:
-		return modbus.makeFC3(SENECA_MB_SLAVE_ID, 4, MSCRegisters.LoadCell);
+		return modbus.makeFC3(SENECA_MB_SLAVE_ID, 4, MSCRegisters.LoadCellMeasure);
 	case CommandType.mA_passive:
 	case CommandType.mA_active:
 	case CommandType.V:
@@ -262,6 +264,7 @@ function parseMeasure(buffer, mode) {
 	case CommandType.THERMO_N:
 	case CommandType.THERMO_R:
 	case CommandType.THERMO_S:
+	case CommandType.THERMO_T:
 		meas = modbus.getFloat32LEBS(responseFC3, 0);
 		var value = Math.round(meas * 100) / 100;
 		return {
@@ -439,6 +442,45 @@ function parseGenStatus(buffer, mode) {
 
 
 /**
+ * Checks that the setpoints of a command make sense for the meter.
+ * The result is advisory : the command is still executed, as it always was.
+ * @param {CommandType} mode generation or setting command
+ * @param {number} setpoint first setpoint
+ * @param {number} setpoint2 second setpoint (frequency in Hz for pulses)
+ * @returns {string|null} description of the problem, or null if the setpoints are valid
+ */
+function validateSetpoints(mode, setpoint, setpoint2) {
+	const isPositive = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+	const isInRange = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+
+	switch (mode) {
+	case CommandType.GEN_Frequency:
+		if (!isPositive(setpoint) || setpoint > MAX_GEN_FREQUENCY_HZ)
+			return "Frequency must be above 0 and at most " + MAX_GEN_FREQUENCY_HZ + " Hz";
+		break;
+	case CommandType.GEN_PulseTrain:
+		if (!isInRange(setpoint, 0, 0xFFFFFFFF))
+			return "Pulses count must be a positive number";
+		if (!isPositive(setpoint2) || setpoint2 > MAX_GEN_FREQUENCY_HZ)
+			return "Pulses frequency must be above 0 and at most " + MAX_GEN_FREQUENCY_HZ + " Hz";
+		break;
+	case CommandType.SET_Ulow:
+	case CommandType.SET_Uhigh:
+	case CommandType.SET_UThreshold_F:
+		if (!isInRange(setpoint, 0, constants.MAX_U_GEN))
+			return "Voltage must be between 0 and " + constants.MAX_U_GEN + " V";
+		break;
+	case CommandType.SET_ShutdownDelay:
+		if (!isInRange(setpoint, 0, 0xFFFF))
+			return "Delay must be between 0 and 65535 s";
+		break;
+	default:
+		break;
+	}
+	return null;
+}
+
+/**
  * Returns a buffer with the modbus-rtu request to be sent to Seneca
  * @param {CommandType} mode generation mode
  * @param {number} setpoint the value to set (mV/V/A/Hz/°C) except for pulses num_pulses
@@ -536,7 +578,7 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 		var sp3 = [dv.getUint16(0, false), dv.getUint16(2, false)];
 		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.GenUhighPerc, sp3)]; // U high for freq / pulse gen            
 	case CommandType.SET_ShutdownDelay:
-		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.PowerOffDelay, setpoint)]; // delay in sec
+		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.PowerOffDelay, [Math.round(setpoint)])]; // delay in sec
 	case CommandType.OFF:
 		return []; // No setpoint
 	default:
@@ -683,5 +725,6 @@ function parseSetpointRead(buffer, mode) {
 module.exports = {
 	MSCRegisters, makeSerialNumber, makeCurrentMode, makeBatteryLevel, parseBattery, parseSerialNumber,
 	parseCurrentMode, makeModeRequest, makeMeasureRequest, parseMeasure, makeQualityBitRequest, isQualityValid,
-	makeGenStatusRead, parseGenStatus, makeSetpointRequest, makeSetpointRead, parseSetpointRead
+	makeGenStatusRead, parseGenStatus, validateSetpoints, makeSetpointRequest, makeSetpointRead, parseSetpointRead,
+	MAX_GEN_FREQUENCY_HZ
 };
