@@ -147,6 +147,13 @@ async function SendAndResponse(command) {
 
 let senecaMSC = new senecaModule.SenecaMSC(SendAndResponse);
 
+// State reached by each step of the connection when it succeeds
+const CONNECTION_STEPS = {
+	[State.NOT_CONNECTED]: State.DEVICE_PAIRED,
+	[State.DEVICE_PAIRED]: State.METER_INIT,
+	[State.METER_INIT]: State.IDLE
+};
+
 /**
  * Main loop of the meter handler.
  * */
@@ -248,18 +255,25 @@ async function stateMachine() {
 	}
 
 	btState.prev_state = btState.state;
+	var stateBefore = btState.state;
 
 	if (nextAction != undefined) {
+		var actionStart = Date.now();
 		log.debug("\tExecuting:" + nextAction.name);
 		try {
 			await nextAction();
+			log.debug("\t" + nextAction.name + " took " + (Date.now() - actionStart) + " ms");
 		}
 		catch (e) {
 			log.error("Exception in state machine", e);
 		}
 	}
 	if (btState.state != State.STOPPED) {
-		utils.sleep(DELAY_MS).then(() => stateMachine()).catch((err) => {
+		// A connection step that succeeded is followed by the next one right away :
+		// waiting a full period between each step only makes the connection longer.
+		// Failures keep the period, so that the retries do not flood the meter.
+		var delay = (CONNECTION_STEPS[stateBefore] === btState.state) ? 0 : DELAY_MS;
+		utils.sleep(delay).then(() => stateMachine()).catch((err) => {
 			log.error("State machine error:", err);
 			btState.state = State.ERROR;
 		}); // Recheck status in DELAY_MS ms
@@ -606,7 +620,6 @@ async function btPairDevice() {
 		btState.btDevice = device;
 		btState.state = State.DEVICE_PAIRED;
 		log.info("Bluetooth device " + device.name + " connected.");
-		await utils.sleep(500);
 	}
 	catch (err) {
 		log.warn("** error while connecting: " + err.message);
@@ -688,7 +701,6 @@ async function btSubscribe() {
 		await Promise.race([btState.charRead.startNotifications(), utils.sleep(NOTIFICATIONS_TIMEOUT_MS)]);
 		log.info("> Bluetooth interfaces ready.");
 		btState.stats["last_connect"] = new Date().toISOString();
-		await utils.sleep(50);
 		btState.state = State.METER_INIT;
 	}
 	catch (err) {

@@ -36,7 +36,7 @@ Source files are CommonJS modules at the repository root (there is no `src/`, de
 
 ### State machine
 
-`bluetooth.stateMachine()` reschedules itself every 750 ms (20 ms in simulation) until the state is `STOPPED`. States are the display strings in `constants.State`. In `IDLE` each tick either runs the pending command or calls `refresh()` (mode, then measures or setpoints, battery and main flags every 10th refresh). Errors fall back to an earlier state (`DEVICE_PAIRED` or `METER_INIT`) so the loop reconnects and retries on its own; a GATT disconnect event does the same.
+`bluetooth.stateMachine()` reschedules itself every 750 ms (20 ms in simulation) until the state is `STOPPED`. The exception is a connection step that succeeds (pairing, subscription, meter init, listed in `CONNECTION_STEPS`): the next step runs right away, so a connection does not cost one period per step. Failed steps keep the period between retries. States are the display strings in `constants.State`. In `IDLE` each tick either runs the pending command or calls `refresh()` (mode, then measures or setpoints, battery and main flags every 10th refresh). Errors fall back to an earlier state (`DEVICE_PAIRED` or `METER_INIT`) so the loop reconnects and retries on its own; a GATT disconnect event does the same.
 
 The loop awaits each action, so nothing inside an action may wait without a limit. `SendAndResponse` gives up after `RESPONSE_TIMEOUT_MS` (5 s) with a `ModbusError`; it also reassembles answers split over several notifications and ignores a complete answer that belongs to another request.
 
@@ -79,6 +79,7 @@ Timing behaviour is tested without the simulation flag:
 
 - `tests/responseTiming.test.js` calls `SendAndResponse` under Jest fake timers, with answers that are late, missing, fragmented or foreign.
 - `tests/slowDevice.test.js` installs `tests/fakeDevice.js` as `navigator.bluetooth` and runs the real pairing and state machine against it. The fake device controls answer delays, fragmentation and silence, remembers the meter mode, and otherwise answers from the same traces.
+- `tests/fastConnect.test.js` uses the same fake device to check that a connection and a reconnection are not slowed down by the polling period.
 - `tests/modbus.test.js` and `tests/senecaMSC.test.js` are plain unit tests of the protocol layers.
 
 ## Build and release
