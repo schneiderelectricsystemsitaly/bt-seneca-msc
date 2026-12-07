@@ -92,7 +92,13 @@ class SenecaMSC {
 			throw new Error("No answer to the measure request");
 		}
 		var meas = senecaMB.parseMeasure(response, mode);
-		meas["error"] = !valid;
+		if (mode == CommandType.Continuity) {
+			// The meter's error flag is a temperature range check of the RTD used to read the resistance.
+			// It is raised by a short circuit, which is a good continuity : only the resistance value counts.
+			meas["error"] = !Number.isFinite(meas["SecondaryValue"]);
+		} else {
+			meas["error"] = !valid;
+		}
 		return meas;
 	}
 
@@ -145,6 +151,14 @@ class SenecaMSC {
      */
 	async writeSetpoints(command_type, setpoint, setpoint2) {
 		log.debug("\t\tSetting command:"+ command_type + ", setpoint: " + setpoint + ", setpoint 2: " + setpoint2);
+		if (command_type == CommandType.SET_ContinuityThreshold) {
+			// Not a meter setting : the continuity is decided by the library, from the resistance read.
+			// A threshold that cannot be used keeps the previous one.
+			if (senecaMB.validateSetpoints(command_type, setpoint) == null) {
+				btState.continuityThreshold = setpoint;
+			}
+			return ResultCode.SUCCESS;
+		}
 		var packets = senecaMB.makeSetpointRequest(command_type, setpoint, setpoint2);
 
 		for(const p of packets) {

@@ -89,6 +89,8 @@ class Command {
 			return { "U high (V)": 5.0 / constants.MAX_U_GEN };
 		case CommandType.SET_ShutdownDelay:
 			return { "Delay (s)": 60 * 5 };
+		case CommandType.SET_ContinuityThreshold:
+			return { "Threshold (Ohms)": constants.ContinuityThresholdOhms };
 		default:
 			return {};
 		}

@@ -75,11 +75,12 @@ const CommandType = {
 	SET_ColdJunction: 1003,
 	SET_Ulow: 1004,
 	SET_Uhigh: 1005,
-	SET_ShutdownDelay: 1006
+	SET_ShutdownDelay: 1006,
+	SET_ContinuityThreshold: 1007 // Library setting, nothing is written to the meter
 };
 
 const ContinuityImpl = CommandType.Cu50_2W;
-const ContinuityThresholdOhms = 75;
+const ContinuityThresholdOhms = 75; // Default value, see SET_ContinuityThreshold
 
 /*
  * Internal state machine descriptions

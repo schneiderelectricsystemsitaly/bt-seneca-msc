@@ -30,6 +30,8 @@ class APIState {
 
 		// emulated continuity checker
 		this.continuity = false;
+		// resistance (Ohms) below which the circuit is reported as continuous
+		this.continuityThreshold = constants.ContinuityThresholdOhms;
 
 		// battery refresh counter for regular battery status updates
 		this.batteryRefreshCounter = 0;

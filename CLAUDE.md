@@ -59,7 +59,7 @@ The library has users (including Blazor applications through the `*JSON` functio
 
 `constants.CommandType` values are the device's mode register values and the ranges carry meaning: 1–37 measurement, 100 OFF, 101–137 generation, >1000 settings (library-only, never written as a mode). `utils.isMeasurement/isGeneration/isSetting` implement this and exist as free functions because commands arriving through the JSON API have lost their `Command` methods.
 
-`Continuity` (41) is not a device mode: it is emulated with `Cu50_2W` plus a 75 Ω threshold, tracked by `btState.continuity`.
+`Continuity` (41) is not a device mode: it is emulated with `Cu50_2W` plus a threshold, tracked by `btState.continuity`. The threshold is `btState.continuityThreshold` (75 Ω by default), changed with `SET_ContinuityThreshold`, a setting that sends nothing to the meter. For this mode `error` ignores the meter's error flag, which is a temperature range check raised by a plain short circuit; it only tells that the resistance is not a number.
 
 ### Adding a new measurement or generation function
 

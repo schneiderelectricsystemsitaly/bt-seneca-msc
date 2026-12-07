@@ -225,6 +225,10 @@ describe("Seneca requests and answers", () => {
 		expect(senecaMB.validateSetpoints(CommandType.SET_Ulow, -1)).not.toBeNull();
 		expect(senecaMB.validateSetpoints(CommandType.GEN_PulseTrain, 0x80000000, 100)).not.toBeNull();
 		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, 300)).toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ContinuityThreshold, 30)).toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ContinuityThreshold, 0)).not.toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ContinuityThreshold, NaN)).not.toBeNull();
+		expect(senecaMB.makeSetpointRequest(CommandType.SET_ContinuityThreshold, 30)).toHaveLength(0);
 		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, 0)).toBeNull();
 		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, senecaMB.MIN_POWER_OFF_DELAY_S)).toBeNull();
 		expect(senecaMB.validateSetpoints(CommandType.SET_ShutdownDelay, senecaMB.MAX_POWER_OFF_DELAY_S)).toBeNull();

@@ -324,7 +324,7 @@ function parseMeasure(buffer, mode) {
 		meas2 = modbus.getFloat32LEBS(responseFC3, 4);
 		return {
 			"Description": "Continuity",
-			"Value": (meas2 < constants.ContinuityThresholdOhms) ? 1 : 0,
+			"Value": (meas2 < btState.continuityThreshold) ? 1 : 0,
 			"Unit": "None",
 			"SecondaryDescription": "Resistance",
 			"SecondaryValue": Math.round(meas2 * 10) / 10,
@@ -488,6 +488,10 @@ function validateSetpoints(mode, setpoint, setpoint2) {
 		if (setpoint !== 0 && !isInRange(setpoint, MIN_POWER_OFF_DELAY_S, MAX_POWER_OFF_DELAY_S))
 			return "Delay must be 0 (no auto power off) or between " + MIN_POWER_OFF_DELAY_S + " and " + MAX_POWER_OFF_DELAY_S + " s";
 		break;
+	case CommandType.SET_ContinuityThreshold:
+		if (!isPositive(setpoint))
+			return "Continuity threshold must be above 0 Ohm";
+		break;
 	default:
 		break;
 	}
@@ -615,6 +619,8 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 		// Delay in sec. The command also restarts the countdown : writing PowerOffDelay alone
 		// can switch the meter off, when the previous countdown has already expired.
 		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.CMD, [CMD_SET_POWER_OFF_DELAY, Math.round(setpoint)])];
+	case CommandType.SET_ContinuityThreshold:
+		return []; // Kept by the library, see SenecaMSC.writeSetpoints
 	case CommandType.OFF:
 		return []; // No setpoint
 	default:

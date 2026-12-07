@@ -95,7 +95,8 @@ describe("Executing commands with simulated device", () => {
 		const settings = [
 			[CommandType.SET_Ulow, 5.0], [CommandType.SET_Uhigh, 5.0], [CommandType.SET_UThreshold_F, 5.0],
 			[CommandType.SET_Sensitivity_uS, 5.0], [CommandType.SET_ColdJunction, 1.25],
-			[CommandType.SET_ShutdownDelay, 300], [CommandType.SET_ShutdownDelay, 0]
+			[CommandType.SET_ShutdownDelay, 300], [CommandType.SET_ShutdownDelay, 0],
+			[CommandType.SET_ContinuityThreshold, 75]
 		];
 		for (const [ctype, setpoint] of settings) {
 			const result = await MSC.Execute(MSC.Command.CreateOneSP(ctype, setpoint));
