@@ -92,5 +92,51 @@ describe("Executing commands with simulated device", () => {
 			}
 		}
 	});
-});
 
+	test("Setting commands are executed", async () => {
+		for (const ctype of [CommandType.SET_Ulow, CommandType.SET_Uhigh, CommandType.SET_UThreshold_F, CommandType.SET_Sensitivity_uS]) {
+			const result = await MSC.Execute(MSC.Command.CreateOneSP(ctype, 5.0));
+			expect(result.pending).toBeFalsy();
+			expect(result.error).toBeFalsy();
+		}
+		const state = await MSC.GetState();
+		expect(state.ready).toBeTruthy();
+	});
+
+	test("Commands accepted by previous versions are still accepted", async () => {
+		const lenient = [
+			new MSC.Command(CommandType.NONE_UNKNOWN),
+			new MSC.Command(39),
+			MSC.Command.CreateOneSP(CommandType.GEN_PulseTrain, 10),
+			MSC.Command.CreateOneSP(CommandType.SET_Uhigh, 100),
+			new MSC.Command(CommandType.OFF)
+		];
+		for (const command of lenient) {
+			const result = await MSC.Execute(command);
+			expect(result.pending).toBeFalsy();
+			expect(result.error).toBeFalsy();
+		}
+	});
+
+	test("Commands that cannot be executed fail without blocking the API", async () => {
+		// Used to be retried forever, and Execute never returned
+		const impossible = MSC.Command.CreateOneSP(2000, 1.0);
+		const result = await MSC.Execute(impossible);
+		expect(result.pending).toBeFalsy();
+		expect(result.error).toBeTruthy();
+
+		const simple = await MSC.SimpleExecute(MSC.Command.CreateOneSP(2000, 1.0));
+		expect(simple.success).toBeFalsy();
+
+		// The API still works afterwards
+		const after = await MSC.Execute(MSC.Command.CreateOneSP(CommandType.GEN_V, 1.0));
+		expect(after.pending).toBeFalsy();
+		expect(after.error).toBeFalsy();
+	});
+
+	test("Stop succeeds after commands", async () => {
+		expect(await MSC.Stop()).toBeTruthy();
+		const state = await MSC.GetState();
+		expect(state.ready).toBeFalsy();
+	});
+});

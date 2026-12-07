@@ -10,6 +10,7 @@ var log = require("loglevel");
 var constants = require("./constants");
 var utils = require("./utils");
 var senecaModule = require("./classes/SenecaMSC");
+var senecaMB = require("./senecaModbus");
 var modbus = require("./modbusRtu");
 var testData = require("./modbusTestData");
 
@@ -19,6 +20,13 @@ var CommandType = constants.CommandType;
 var ResultCode = constants.ResultCode;
 var simulation = false;
 var logging = false;
+
+const RESPONSE_TIMEOUT_MS = 5000; // Give up waiting for a modbus answer after this delay
+const MAX_COMMAND_ATTEMPTS = 3; // A failing command is reported in error after this number of attempts
+const MAX_REFRESH_ATTEMPTS = 3; // Readings of the meter state after a command, before giving up
+const NOTIFICATIONS_TIMEOUT_MS = 3000; // Do not wait longer for the browser to confirm notifications
+var failedCommand = null; // Last command which failed, and how many times
+var failedAttempts = 0;
 /*
  * Bluetooth constants
  */
@@ -29,8 +37,50 @@ const BlueToothMSC = {
 };
 
 
+const ANSWER_PARTIAL = 0; // more bytes are expected
+const ANSWER_COMPLETE = 1; // can be returned to the caller
+const ANSWER_FOREIGN = 2; // complete, but it answers another request
+
+/**
+ * Checks what has been received so far against the request sent.
+ * An answer may come in several notifications, or belong to an earlier request which timed out.
+ * @param {ArrayBuffer} command modbus RTU request sent
+ * @param {ArrayBuffer} response bytes received so far
+ * @returns {number} ANSWER_PARTIAL, ANSWER_COMPLETE or ANSWER_FOREIGN
+ */
+function checkAnswer(command, response) {
+	const req = new Uint8Array(command);
+	const ans = new Uint8Array(response);
+
+	if (ans.length < 3)
+		return ANSWER_PARTIAL;
+
+	const fc = ans[1];
+	if (ans[0] != req[0] || (fc != 3 && fc != 16)) {
+		// Wrong slave, modbus exception or unexpected content : the parsers will report it
+		return ANSWER_COMPLETE;
+	}
+	if (fc != req[1])
+		return ANSWER_FOREIGN;
+
+	if (fc == 3) {
+		const registers = (req[4] << 8) + req[5];
+		if (ans[2] != registers * 2)
+			return ANSWER_FOREIGN;
+		return (ans.length >= 5 + ans[2]) ? ANSWER_COMPLETE : ANSWER_PARTIAL;
+	}
+
+	// FC16 answers repeat the address and the number of registers of the request
+	for (var i = 2; i < Math.min(ans.length, 6); i++) {
+		if (ans[i] != req[i])
+			return ANSWER_FOREIGN;
+	}
+	return (ans.length >= 8) ? ANSWER_COMPLETE : ANSWER_PARTIAL;
+}
+
 /**
  * Send the message using Bluetooth and wait for an answer
+ * May throw ModbusError if the meter does not answer in time
  * @param {ArrayBuffer} command modbus RTU packet to send
  * @returns {ArrayBuffer} the modbus RTU answer
  */
@@ -53,7 +103,17 @@ async function SendAndResponse(command) {
 		await btState.charWrite.writeValueWithoutResponse(command);
 		while (btState.state == State.METER_INITIALIZING ||
 			btState.state == State.BUSY) {
-			if (btState.response != null) break;
+			if (btState.response != null) {
+				var status = checkAnswer(command, btState.response);
+				if (status == ANSWER_COMPLETE) break;
+				if (status == ANSWER_FOREIGN) {
+					log.warn("Ignoring an answer to another request: " + utils.buf2hex(btState.response));
+					btState.response = null;
+				}
+			}
+			if (new Date().getTime() - startTime > RESPONSE_TIMEOUT_MS) {
+				throw new modbus.ModbusError("No answer from meter after " + RESPONSE_TIMEOUT_MS + " ms", 0);
+			}
 			await new Promise(resolve => setTimeout(resolve, 35));
 		}
 	}
@@ -213,8 +273,8 @@ async function stateMachine() {
  * Called from state machine to execute a single command from btState.command property
  * */
 async function processCommand() {
+	var command = btState.command;
 	try {
-		var command = btState.command;
 		var result;
 
 		if (command == null) {
@@ -224,6 +284,12 @@ async function processCommand() {
 		btState.stats["commands"]++;
 
 		log.info("\t\tExecuting command :" + command);
+
+		// Suspicious commands are only reported : they were always accepted, and callers may rely on it.
+		var suspicious = utils.isValid(command.type) ? senecaMB.validateSetpoints(command.type, command.setpoint, command.setpoint2) : "Unknown command type";
+		if (suspicious != null) {
+			log.warn("		Suspicious command: " + suspicious + " (" + command + ")");
+		}
 
 		// First set NONE because we don't want to write new setpoints with active generation
 		result = await senecaMSC.switchOff();
@@ -251,11 +317,25 @@ async function processCommand() {
 
 		// Caller expects a valid property in GetState() once command is executed.
 		log.debug("\t\tRefreshing current state");
-		await refresh();
+		var refreshed = false;
+		for (var attempt = 0; attempt < MAX_REFRESH_ATTEMPTS && !refreshed; attempt++) {
+			refreshed = await refresh();
+		}
+		if (!refreshed) {
+			// The command is not sent again : the meter may be executing it (pulses...).
+			// It is reported in error, since the values of GetState() are those from before the command.
+			log.error("** cannot read the meter state after command: " + command);
+			failCommand(command);
+			return;
+		}
 
 		command.error = false;
 		command.pending = false;
-		btState.command = null;
+		// A new command may have replaced this one after a caller timeout
+		if (btState.command === command) {
+			btState.command = null;
+		}
+		failedCommand = null;
 
 		btState.state = State.IDLE;
 		log.debug("\t\tCompleted command executed");
@@ -266,17 +346,43 @@ async function processCommand() {
 		btState.stats["exceptions"]++;
 		if (err instanceof modbus.ModbusError)
 			btState.stats["modbus_errors"]++;
+
+		// The command stays active and will be retried, but not forever
+		if (failedCommand !== command) {
+			failedCommand = command;
+			failedAttempts = 0;
+		}
+		failedAttempts++;
+		if (failedAttempts >= MAX_COMMAND_ATTEMPTS) {
+			log.error("** command abandoned after " + failedAttempts + " attempts: " + command);
+			failCommand(command);
+		}
 		return;
 	}
+}
+
+/**
+ * Reports a command as failed to the caller waiting on it
+ * @param {Command} command
+ */
+function failCommand(command) {
+	command.error = true;
+	command.pending = false;
+	if (btState.command === command) {
+		btState.command = null;
+	}
+	failedCommand = null;
+	failedAttempts = 0;
 }
 
 function getExpectedStateHex() {
 	// Simulate current mode answer according to last command.
 	var stateHex = (CommandType.OFF).toString(16);
-	if (btState.command?.type != null) {
+	// Settings and unknown types are not modes : the meter stays OFF after them
+	if (utils.isMeasurement(btState.command?.type) || utils.isGeneration(btState.command?.type)) {
 		stateHex = (btState.command.type).toString(16);
 	}
-	// Add trailing 0
+	// Add leading 0
 	while (stateHex.length < 2)
 		stateHex = "0" + stateHex;
 	return stateHex;
@@ -290,12 +396,15 @@ function fakeResponse(command) {
 	var commandHex = utils.buf2hex(command);
 	var forgedAnswers = {
 		"19 03 00 64 00 01 c6 0d": "19 03 02 00" + getExpectedStateHex() + " $$$$", // Current state
-		"default 03": "19 03 06 0001 0001 0001 $$$$", // default answer for FC3
-		"default 10": "19 10 00 d4 00 02 0001 0001 $$$$"
-	}; // default answer for FC10
+		"default 03": "19 03 06 0001 0001 0001 $$$$" // default answer for FC3
+	};
 
 	// Start with the default answer
 	var responseHex = forgedAnswers["default " + commandHex.split(" ")[1]];
+	if (commandHex.split(" ")[1] == "10") {
+		// As the meter does, confirm the address and the number of registers of the request
+		responseHex = commandHex.split(" ").slice(0, 6).join(" ") + " $$$$";
+	}
 
 	// Do we have a forged answer?
 	if (forgedAnswers[commandHex] != undefined) {
@@ -554,7 +663,9 @@ async function btSubscribe() {
 		log.debug("> Found read characteristic");
 		btState.response = null;
 		btState.charRead.addEventListener("characteristicvaluechanged", handleNotifications);
-		btState.charRead.startNotifications();
+		// A rejection means that no answer can be received : retry the subscription.
+		// Some browsers never settle this promise : carry on after a delay, as before.
+		await Promise.race([btState.charRead.startNotifications(), utils.sleep(NOTIFICATIONS_TIMEOUT_MS)]);
 		log.info("> Bluetooth interfaces ready.");
 		btState.stats["last_connect"] = new Date().toISOString();
 		await utils.sleep(50);
@@ -618,6 +729,7 @@ async function fakeSubscribe() {
 
 /**
  * When idle, this function is called
+ * @returns {boolean} true if the state of the meter was read
  * */
 async function refresh() {
 	btState.state = State.BUSY;
@@ -653,6 +765,7 @@ async function refresh() {
 
 		log.debug("\t\tFinished refreshing current state");
 		btState.state = State.IDLE;
+		return true;
 	}
 	catch (err) {
 		log.warn("Error while refreshing measure" + err);
@@ -660,6 +773,7 @@ async function refresh() {
 		btState.stats["exceptions"]++;
 		if (err instanceof modbus.ModbusError)
 			btState.stats["modbus_errors"]++;
+		return false;
 	}
 }
 
@@ -667,4 +781,4 @@ function SetSimulation(value) {
 	simulation = value;
 }
 
-module.exports = { stateMachine, SendAndResponse, SetSimulation };
+module.exports = { stateMachine, SendAndResponse, SetSimulation, handleNotifications, fakeResponse, RESPONSE_TIMEOUT_MS };

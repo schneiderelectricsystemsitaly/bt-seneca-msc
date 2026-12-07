@@ -138,8 +138,10 @@ async function SimpleExecute(command) {
 		cr.message = "Error while executing the command.";
 		log.warn(cr.message);
 
-		// Reset the active command
-		btState.command = null;
+		// Reset the active command, unless another one took its place
+		if (btState.command === command) {
+			btState.command = null;
+		}
 		return cr;
 	}
 
