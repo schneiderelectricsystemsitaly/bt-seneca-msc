@@ -81,37 +81,39 @@ class SenecaMSC {
 	/**
      * Reads the measurements from the meter, including error flags
      * May throw ModbusError
+     * May throw if the answer is lost : the caller never gets a null measurement
      * @param {CommandType} mode current meter mode 
-     * @returns {array|null} measurement array (units, values, error flag)
+     * @returns {object} measurement (description, value, unit, error flag)
      */
 	async getMeasures(mode) {
 		log.debug("\t\tReading measures");
 		var valid = await this.getQualityValid();
 		var response = await this.SendAndResponse(senecaMB.makeMeasureRequest(mode));
-		if (response != null) {
-			var meas = senecaMB.parseMeasure(response, mode);
-			meas["error"] = !valid;
-			return meas;
+		if (response == null) {
+			throw new Error("No answer to the measure request");
 		}
-		return null;
+		var meas = senecaMB.parseMeasure(response, mode);
+		meas["error"] = !valid;
+		return meas;
 	}
 
 	/**
      * Reads the active setpoints from the meter, including error flags
      * May throw ModbusError
+     * May throw if the answer is lost : the caller never gets a null setpoint
      * @param {CommandType} mode current meter mode 
-     * @returns {array|null} setpoints array (units, values, error flag)
+     * @returns {object} setpoint (description, value, unit, error flag)
      */
 	async getSetpoints(mode) {
 		log.debug("\t\tReading setpoints");
 		var valid = await this.getGenQualityValid(mode);
 		var response = await this.SendAndResponse(senecaMB.makeSetpointRead(mode));
-		if (response != null) {
-			var results = senecaMB.parseSetpointRead(response, mode);
-			results["error"] = !valid;
-			return results;
+		if (response == null) {
+			throw new Error("No answer to the setpoint request");
 		}
-		return null;
+		var results = senecaMB.parseSetpointRead(response, mode);
+		results["error"] = !valid;
+		return results;
 	}
 
 	/**
@@ -125,7 +127,10 @@ class SenecaMSC {
 		if (packet == null)
 			return ResultCode.FAILED_NO_RETRY;
 
-		await this.SendAndResponse(packet);
+		var response = await this.SendAndResponse(packet);
+		if (!modbus.parseFC16checked(response, 0)) {
+			return ResultCode.FAILED_SHOULD_RETRY;
+		}
 		await utils.sleep(100);
 
 		return ResultCode.SUCCESS;
@@ -146,7 +151,7 @@ class SenecaMSC {
 
 		for(const p of packets) {
 			var response = await this.SendAndResponse(p);
-			if (response != null && !modbus.parseFC16checked(response, 0)) {
+			if (!modbus.parseFC16checked(response, 0)) {
 				return ResultCode.FAILED_SHOULD_RETRY;
 			}
 		}
@@ -240,7 +245,7 @@ class SenecaMSC {
 		var response = await this.SendAndResponse(packet);
 
 		if (!modbus.parseFC16checked(response, 0)) {
-			log.error("Could not generate modbus packet for command type", command_type);
+			log.error("Meter did not confirm the mode change for command type", command_type);
 			return ResultCode.FAILED_NO_RETRY;
 		}
 
