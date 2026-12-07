@@ -147,6 +147,12 @@
                         </td>
                     </tr>
                     <tr>
+                        <td>Beep on measurement error</td>
+                        <td>
+                            <div id="errorbeep"></div>
+                        </td>
+                    </tr>
+                    <tr>
                         <td>Stats</td>
                         <td>
                             <div id="stats"></div>
@@ -297,6 +303,7 @@
             }
             $("#mode").text(mstate.deviceMode + " (" + description + ")");
             $("#battery").text(mstate.batteryLevel);
+            $("#errorbeep").text(mstate.errorBeep == null ? "" : (mstate.errorBeep ? "Active" : "Muted"));
             $("#stats").html(dumpArray(mstate.stats));
             setTimeout(updateStatus, 500);
         }

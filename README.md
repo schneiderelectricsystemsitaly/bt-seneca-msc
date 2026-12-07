@@ -239,6 +239,7 @@ state.deviceName      // string: Bluetooth device name
 state.deviceSerial    // string: MSC device serial number
 state.deviceMode      // string: Current device mode
 state.batteryLevel    // number: Battery voltage
+state.errorBeep       // boolean: Meter beeps on a measurement error (null until read)
 state.stats           // object: Debug statistics
 ```
 
@@ -381,7 +382,7 @@ Limits to know:
 - **Static checks only.** There is about one reading per second, filtered by the meter. A contact that opens for a fraction of a second is not seen, and there is no sound from the library.
 - **Unpowered circuits only.** The meter injects a small measuring current; a voltage on the circuit gives a meaningless result.
 - **Two wires.** The resistance of the leads and contacts is included in the reading.
-- **`error` only tells that the resistance could not be read.** A short or an open circuit is outside the temperature range of the RTD, so the meter shows a range error (and may beep) while the result of the library is valid.
+- **`error` only tells that the resistance could not be read.** A short or an open circuit is outside the temperature range of the RTD, so the meter shows a range error (and beeps, unless muted with `SET_ERROR_BEEP`) while the result of the library is valid.
 - **The meter itself reports `Cu50_2W`.** After the page is reloaded the library shows this mode with a temperature until `Continuity` is sent again.
 - Set the threshold before starting the check: like every setting, `SET_ContinuityThreshold` switches the meter to OFF. The threshold is kept by the library until the page is reloaded, not by the meter.
 
@@ -408,6 +409,7 @@ Limits to know:
 | Cold junction compensation | `SET_ColdJunction` | mV of the thermocouple at the cold junction temperature. Switches the meter to manual cold junction, and the meter remembers it. | ⚠️ Not tested |
 | Auto power-off delay | `SET_ShutdownDelay` | 0 (never) or 60-3600 s | ⚠️ Not tested |
 | Continuity threshold | `SET_ContinuityThreshold` | Above 0 Ω, default 75 Ω. Kept by the library, not by the meter. | ⚠️ Not tested |
+| Beep on measurement error | `SET_ERROR_BEEP` | 0 (muted) or 1 (active). The meter remembers it after power-off. Read back in `state.errorBeep`. | ⚠️ Not tested |
 
 ### Not Implemented Features
 

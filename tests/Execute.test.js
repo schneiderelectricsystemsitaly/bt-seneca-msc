@@ -107,6 +107,24 @@ describe("Executing commands with simulated device", () => {
 		expect(state.ready).toBeTruthy();
 	});
 
+	test("Error beep is muted, restored and reported by GetState", async () => {
+		expect((await MSC.GetState()).errorBeep).toBe(true);
+
+		var result = await MSC.Execute(MSC.Command.CreateOneSP(CommandType.SET_ERROR_BEEP, 0));
+		expect(result.error).toBeFalsy();
+		expect((await MSC.GetState()).errorBeep).toBe(false);
+		expect(JSON.parse(await MSC.GetStateJSON()).errorBeep).toBe(false);
+
+		// Another command does not change it
+		result = await MSC.Execute(MSC.Command.CreateOneSP(CommandType.SET_ColdJunction, 1.25));
+		expect(result.error).toBeFalsy();
+		expect((await MSC.GetState()).errorBeep).toBe(false);
+
+		result = JSON.parse(await MSC.ExecuteJSON(JSON.stringify(MSC.Command.CreateOneSP(CommandType.SET_ERROR_BEEP, 1))));
+		expect(result.error).toBeFalsy();
+		expect((await MSC.GetState()).errorBeep).toBe(true);
+	});
+
 	test("Commands accepted by previous versions are still accepted", async () => {
 		const lenient = [
 			new MSC.Command(CommandType.NONE_UNKNOWN),

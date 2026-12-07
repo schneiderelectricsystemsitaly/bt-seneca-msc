@@ -35,6 +35,8 @@ class APIState {
 
 		// battery refresh counter for regular battery status updates
 		this.batteryRefreshCounter = 0;
+		// set when a command has changed the options of the meter : the next refresh reads them again
+		this.optionsChanged = false;
 
 		// general statistics for debugging
 		this.stats = {

@@ -91,6 +91,8 @@ class Command {
 			return { "Delay (s)": 60 * 5 };
 		case CommandType.SET_ContinuityThreshold:
 			return { "Threshold (Ohms)": constants.ContinuityThresholdOhms };
+		case CommandType.SET_ERROR_BEEP:
+			return { "Error beep (0/1)": 1 };
 		default:
 			return {};
 		}

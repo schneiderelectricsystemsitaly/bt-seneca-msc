@@ -56,6 +56,17 @@ class SenecaMSC {
 	}
 
 	/**
+     * Tells if the meter beeps while a measurement error is active (see SET_ERROR_BEEP)
+     * May throw ModbusError
+     * @returns {boolean} true if the beep is active
+     */
+	async getErrorBeep() {
+		log.debug("\t\tReading main flags");
+		var response = await this.SendAndResponse(senecaMB.makeMainFlagsRequest());
+		return senecaMB.parseErrorBeep(response);
+	}
+
+	/**
      * Check measurement error flags from meter
      * May throw ModbusError
      * @returns {boolean}

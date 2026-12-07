@@ -76,7 +76,8 @@ const CommandType = {
 	SET_Ulow: 1004,
 	SET_Uhigh: 1005,
 	SET_ShutdownDelay: 1006,
-	SET_ContinuityThreshold: 1007 // Library setting, nothing is written to the meter
+	SET_ContinuityThreshold: 1007, // Library setting, nothing is written to the meter
+	SET_ERROR_BEEP: 1008 // 1 = the meter beeps on a measurement error, 0 = muted
 };
 
 const ContinuityImpl = CommandType.Cu50_2W;

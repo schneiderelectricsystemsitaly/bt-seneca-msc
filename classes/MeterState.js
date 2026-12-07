@@ -9,6 +9,7 @@ class MeterState {
 		this.serial = ""; // Serial number
 		this.mode = constants.CommandType.NONE_UNKNOWN;
 		this.battery = 0.0;
+		this.errorBeep = null; // true if the meter beeps on a measurement error, null until it is read
 	}
 
 	isMeasurement() {

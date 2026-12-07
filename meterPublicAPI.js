@@ -60,6 +60,7 @@ async function GetState() {
 		"deviceMode": btState.meter?.mode,
 		"status": btState.state,
 		"batteryLevel": btState.meter?.battery,
+		"errorBeep": btState.meter?.errorBeep ?? null,
 		"ready": ready,
 		"initializing": initializing
 	};

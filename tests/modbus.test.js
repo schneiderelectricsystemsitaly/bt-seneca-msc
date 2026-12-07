@@ -181,6 +181,37 @@ describe("Seneca requests and answers", () => {
 		expect(flags.getUint16(11, false)).toBe(0x1001); // manual cold junction, measurement and generation
 	});
 
+	test("Error beep is the inverse of the mute flag of the meter", () => {
+		const mute = new DataView(senecaMB.makeSetpointRequest(CommandType.SET_ERROR_BEEP, 0)[0]);
+		expect(mute.getUint16(2, false)).toBe(senecaMB.MSCRegisters.CMD);
+		expect(mute.getUint16(4, false)).toBe(3);
+		expect(mute.getUint16(7, false)).toBe(2); // change flags
+		expect(mute.getUint16(9, false)).toBe(1); // set
+		expect(mute.getUint16(11, false)).toBe(0x0010);
+
+		for (const active of [1, 5, NaN, null, undefined]) {
+			const packets = senecaMB.makeSetpointRequest(CommandType.SET_ERROR_BEEP, active);
+			expect(packets).toHaveLength(1);
+			expect(new DataView(packets[0]).getUint16(9, false)).toBe(2); // clear
+			expect(new DataView(packets[0]).getUint16(11, false)).toBe(0x0010);
+		}
+
+		const read = new DataView(senecaMB.makeMainFlagsRequest());
+		expect(read.getUint8(1)).toBe(3);
+		expect(read.getUint16(2, false)).toBe(106);
+		expect(read.getUint16(4, false)).toBe(1);
+
+		expect(senecaMB.parseErrorBeep(withCrc("19 03 02 30 0f"))).toBe(true);
+		expect(senecaMB.parseErrorBeep(withCrc("19 03 02 00 10"))).toBe(false);
+		expect(() => senecaMB.parseErrorBeep(undefined)).toThrow();
+		expect(() => senecaMB.parseErrorBeep(withCrc("19 03 00"))).toThrow();
+
+		expect(senecaMB.validateSetpoints(CommandType.SET_ERROR_BEEP, 0)).toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ERROR_BEEP, 1)).toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ERROR_BEEP, 2)).not.toBeNull();
+		expect(senecaMB.validateSetpoints(CommandType.SET_ERROR_BEEP, NaN)).not.toBeNull();
+	});
+
 	test("Every request fits in one Bluetooth packet", () => {
 		const requests = [
 			[CommandType.SET_ColdJunction, 1.25], [CommandType.SET_UThreshold_F, 2.5], [CommandType.SET_ShutdownDelay, 300],
