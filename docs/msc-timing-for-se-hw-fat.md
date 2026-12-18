@@ -6,7 +6,7 @@ Raw data: `hwtest/results/2026-12-18-fw1.0.0.43-faster-commands.log`. Test page:
 The write sequences below are locked by `tests/hardwareValidated.test.js`.
 
 **Which library version.** SE_HW_FAT ships `bt-seneca-msc@0.5.1`. The "branch" columns are for the
-unreleased `faster-commands` branch. Until SE_HW_FAT is updated, plan with the "0.5.1" columns.
+`faster-commands` branch, released as 0.6.0. Until SE_HW_FAT is updated, plan with the "0.5.1" columns.
 Generation commands follow the same path in both versions.
 
 ## 1. How long a command takes
@@ -138,6 +138,10 @@ Consequences for the sequence:
 
 1. **Send each command once.** The double send in `TestExecutionService.cs` doubles the cost on 0.5.1 and
    causes a second interruption of the output in generation.
+   The double send was introduced because readings were shifted by one step with a single send: on 0.5.1
+   it acted as a settling delay of 1.25–2.3 s. From 0.6.0 the second send of a measurement takes
+   0.5–1.1 s, so it no longer gives that delay. Replace it with an explicit wait before the measurement
+   (see section 3) before moving SE_HW_FAT to 0.6.0.
 2. **Group steps by meter mode.** Staying in a measurement mode costs 0.5–1.1 s per reading (branch);
    entering V costs about 2.5 s.
 3. **Set the continuity threshold once, before the first Continuity command.** On 0.5.1 it switches the
