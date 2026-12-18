@@ -17,7 +17,8 @@ refused on a plain `http://` address with a machine name.
 
 - `bundle.js` is a snapshot of the library and is not committed: build it again after each change to the library.
 - The page shows its version under the title and writes it in the log. Change `PAGE_VERSION` when the steps change.
-- `bt-owon-bt.js` is a copy of the OWON B41T+ library, used as a second meter for the end to end steps (T7 to T10).
+- `bt-owon-bt.js` is the bundle of the OWON B41T+ library (`dist/bt-owon-bt.js` of the `owonb41t` repository), used as a second meter for the end to end steps (T7 to T10). It is not committed either: copy it into this folder. Without it the other steps still work.
+- The steps are in `main.js`; `index.html` only holds the buttons and loads the scripts.
 
 ## Steps
 
