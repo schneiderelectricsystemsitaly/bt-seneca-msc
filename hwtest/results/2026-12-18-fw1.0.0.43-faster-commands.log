@@ -1,0 +1,624 @@
+# Hardware run of hwtest/index.html, branch faster-commands (uncommitted, base d0aa3e2)
+# Meter MSC serial 98778_0006, firmware 1.0.0.43, Edge 159 on Windows, 2026-12-18
+# T6 : no pulses were applied. T5 part 2 : the mode was not changed on the keyboard. T7a (OWON) hung, no data.
+   9260 ms  ===== Pair =====
+  24291 ms  Pair=true serial=98778_0006 firmware=1.0.0.43 mode=mV(4) battery=3.65 userAgent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0
+  24293 ms  ===== end of Pair =====
+  32599 ms  ===== T1 API timing and packets =====
+  33349 ms  Execute(OFF(100)) 749 ms error=false | writes=[MODE OFF(100)] requests=5
+  33349 ms  -- Continuity, 4 times : expect [MODE OFF, MODE Cu50_2W] then no MODE write
+  34071 ms  SimpleExecute(Continuity(41)) 721 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[MODE OFF(100), MODE Cu50_2W(23), RESET_POWEROFF] requests=6
+  34071 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:34.622Z","error":false}
+  34536 ms  SimpleExecute(Continuity(41)) 464 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  34537 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:35.124Z","error":false}
+  35027 ms  SimpleExecute(Continuity(41)) 490 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  35028 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:35.589Z","error":false}
+  35505 ms  SimpleExecute(Continuity(41)) 477 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  35505 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:36.089Z","error":false}
+  35506 ms  -- Threshold : expect no write at all, deviceMode still Continuity
+  35863 ms  SimpleExecute(SET_ContinuityThreshold(1007), 50) 357 ms success=true value=0  secondary=0 | deviceMode=Continuity(41) | writes=[] requests=3
+  35863 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:36.392Z","error":false}
+  36356 ms  SimpleExecute(Continuity(41)) 493 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  36357 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:36.925Z","error":false}
+  36715 ms  SimpleExecute(SET_ContinuityThreshold(1007), 75) 358 ms success=true value=0  secondary=0 | deviceMode=Continuity(41) | writes=[] requests=3
+  36715 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:37.232Z","error":false}
+  36716 ms  -- V, 4 times : expect [MODE OFF, MODE V, CLEAR_STATS] then [CLEAR_STATS] only
+  38610 ms  SimpleExecute(V(3)) 1894 ms success=true value=0.02 V secondary=undefined | deviceMode=V(3) | writes=[MODE OFF(100), MODE V(3), CLEAR_STATS, RESET_POWEROFF] requests=7
+  38611 ms          lastMeasure={"Description":"Voltage","Value":0.02,"Unit":"V","Minimum":0.02,"Maximum":0.02,"Timestamp":"2026-12-18T20:54:39.107Z","error":false}
+  39193 ms  SimpleExecute(V(3)) 582 ms success=true value=0.01 V secondary=undefined | deviceMode=V(3) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+  39194 ms          lastMeasure={"Description":"Voltage","Value":0.01,"Unit":"V","Minimum":0.01,"Maximum":0.01,"Timestamp":"2026-12-18T20:54:39.737Z","error":false}
+  40000 ms  SimpleExecute(V(3)) 806 ms success=true value=0.01 V secondary=undefined | deviceMode=V(3) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=8
+  40001 ms          lastMeasure={"Description":"Voltage","Value":0.01,"Unit":"V","Minimum":0.01,"Maximum":0.01,"Timestamp":"2026-12-18T20:54:40.374Z","error":false}
+  40592 ms  SimpleExecute(V(3)) 591 ms success=true value=0.01 V secondary=undefined | deviceMode=V(3) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+  40593 ms          lastMeasure={"Description":"Voltage","Value":0.01,"Unit":"V","Minimum":0.01,"Maximum":0.01,"Timestamp":"2026-12-18T20:54:41.145Z","error":false}
+  40593 ms  -- Commands sent back to back, 10 times, as a caller polling with SimpleExecute would do
+  41293 ms  SimpleExecute(Continuity(41)) 699 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[MODE OFF(100), MODE Cu50_2W(23), RESET_POWEROFF] requests=6
+  41293 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:41.893Z","error":false}
+  41764 ms  SimpleExecute(Continuity(41)) 470 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  41765 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:42.379Z","error":false}
+  42257 ms  SimpleExecute(Continuity(41)) 492 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  42258 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:42.826Z","error":false}
+  42735 ms  SimpleExecute(Continuity(41)) 477 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  42736 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:43.319Z","error":false}
+  43198 ms  SimpleExecute(Continuity(41)) 462 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  43199 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:43.779Z","error":false}
+  43680 ms  SimpleExecute(Continuity(41)) 480 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  43681 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:44.294Z","error":false}
+  44160 ms  SimpleExecute(Continuity(41)) 478 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  44160 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:44.774Z","error":false}
+  44637 ms  SimpleExecute(Continuity(41)) 476 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  44638 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:45.204Z","error":false}
+  45344 ms  SimpleExecute(Continuity(41)) 705 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=7
+  45345 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:45.698Z","error":false}
+  45808 ms  SimpleExecute(Continuity(41)) 463 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  45809 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:54:46.389Z","error":false}
+  45810 ms  stats={"requests":148,"responses":148,"modbus_errors":0,"GATT disconnects":1,"exceptions":1,"subcribes":2,"commands":22,"responseTime":101,"lastResponseTime":"82 ms","last_connect":"2026-12-18T20:54:23.987Z"}
+  45811 ms  ===== end of T1 API timing and packets =====
+  56003 ms  ===== T2 continuity step response, mode kept =====
+  59629 ms  SimpleExecute(Continuity(41)) 589 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  59630 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:55:00.152Z","error":false}
+  61145 ms  -- Raw polling of the quality bit and the resistance (float, ohms). The mode is never written.
+  61146 ms     ---- cue shown at +0 ms : Leads OPEN
+  61359 ms     +  213 ms  quality=ERR ohms=199.21282958984375
+  65288 ms     ---- cue shown at +4142 ms : >>> SHORT the leads NOW, and hold
+  69156 ms     ---- cue shown at +8010 ms : >>> OPEN the leads NOW
+  71139 ms     + 9993 ms  quality=ERR ohms=0.04487186670303345
+  71304 ms     +10158 ms  quality=ERR ohms=0.0023042112588882446
+  71514 ms     +10368 ms  quality=ERR ohms=-0.003776881843805313
+  71761 ms     +10614 ms  quality=ERR ohms=-0.00985797494649887
+  72272 ms     +11126 ms  quality=ERR ohms=-0.01593906804919243
+  72450 ms     +11304 ms  quality=ERR ohms=-0.00985797494649887
+  72842 ms     +11696 ms  quality=ok  ohms=199.21282958984375
+  73179 ms     ---- cue shown at +12033 ms : >>> SHORT the leads NOW, and hold until the end
+  74595 ms     +13449 ms  quality=ERR ohms=199.21282958984375
+  75492 ms     +14345 ms  quality=ERR ohms=0.032709673047065735
+  75699 ms     +14553 ms  quality=ERR ohms=-0.003776881843805313
+  75954 ms     +14808 ms  quality=ERR ohms=-0.01593906804919243
+  76689 ms     +15543 ms  quality=ERR ohms=-0.022020161151885986
+  77214 ms     87 samples in 16000 ms (184 ms each), 13 changes
+  77215 ms  -- Leads still shorted : what a kept-mode command returns right now
+  77717 ms  SimpleExecute(Continuity(41)) 501 ms success=true value=1 None secondary=0 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+  77718 ms          lastMeasure={"Description":"Continuity","Value":1,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":0,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:55:18.286Z","error":false}
+  80744 ms  -- Leads open : what a kept-mode command returns right now
+  81469 ms  SimpleExecute(Continuity(41)) 724 ms success=true value=0 None secondary=199.2 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=7
+  81470 ms          lastMeasure={"Description":"Continuity","Value":0,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":199.2,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:55:21.864Z","error":false}
+  81471 ms  ===== end of T2 continuity step response, mode kept =====
+  86895 ms  ===== T3 first reading after a mode write =====
+  90911 ms  -- Round 1 : OFF, 100 ms, MODE Cu50_2W written raw, then fast polling of mode, quality and resistance
+  91179 ms     mode written
+  91442 ms     +  262 ms  mode=23 quality=ok  ohms=0.01446639746427536
+  91705 ms     +  524 ms  mode=23 quality=ok  ohms=0.0023042112588882446
+  92274 ms     + 1094 ms  mode=23 quality=ok  ohms=-0.003776881843805313
+  93324 ms     + 2144 ms  mode=23 quality=ok  ohms=-0.00985797494649887
+  93617 ms     + 2437 ms  mode=23 quality=ok  ohms=-0.003776881843805313
+  93880 ms     + 2699 ms  mode=23 quality=ok  ohms=-0.00985797494649887
+  95242 ms     15 samples in 4000 ms (267 ms each), 6 changes
+  95243 ms  -- Round 2 : OFF, 100 ms, MODE Cu50_2W written raw, then fast polling of mode, quality and resistance
+  95535 ms     mode written
+  95800 ms     +  264 ms  mode=23 quality=ok  ohms=-0.00985797494649887
+  99737 ms     16 samples in 4000 ms (250 ms each), 1 changes
+  99738 ms  -- Same question through the API : full mode change, then a kept-mode repeat (leads still shorted, expect 1 both times)
+ 100224 ms  Execute(OFF(100)) 485 ms error=false | writes=[MODE OFF(100)] requests=4
+ 100932 ms  SimpleExecute(Continuity(41)) 706 ms success=true value=1 None secondary=0 | deviceMode=Continuity(41) | writes=[MODE OFF(100), MODE Cu50_2W(23), RESET_POWEROFF] requests=6
+ 100933 ms          lastMeasure={"Description":"Continuity","Value":1,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":0,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:55:41.447Z","error":false}
+ 101429 ms  SimpleExecute(Continuity(41)) 495 ms success=true value=1 None secondary=0 | deviceMode=Continuity(41) | writes=[RESET_POWEROFF] requests=5
+ 101431 ms          lastMeasure={"Description":"Continuity","Value":1,"Unit":"None","SecondaryDescription":"Resistance","SecondaryValue":0,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T20:55:41.979Z","error":false}
+ 101432 ms  -- And for V after a mode write (leads still shorted, expect about 0 V)
+ 101722 ms     mode written
+ 102020 ms     +  296 ms  mode=3 quality=ok  min=-224.3338623046875 max=-224.3338623046875 V=-224.3338623046875
+ 102280 ms     +  556 ms  mode=3 quality=ok  min=-224.3338623046875 max=-224.3338623046875 V=-56.081851959228516
+ 102550 ms     +  826 ms  mode=3 quality=ok  min=-224.3338623046875 max=0.001907998463138938 V=0.001907998463138938
+ 103075 ms     + 1351 ms  mode=3 quality=ok  min=-224.3338623046875 max=0.0021584732457995415 V=0.0021584732457995415
+ 105752 ms     15 samples in 4000 ms (267 ms each), 4 changes
+ 106105 ms  Execute(OFF(100)) 351 ms error=false | writes=[MODE OFF(100)] requests=2
+ 106106 ms  ===== end of T3 first reading after a mode write =====
+ 151861 ms  ===== T4 statistics cleared without the pause =====
+ 156816 ms  Execute(V(3)) 1933 ms error=false | writes=[MODE OFF(100), MODE V(3), CLEAR_STATS, RESET_POWEROFF] requests=9
+ 156818 ms  -- Building a min/max spread
+ 156819 ms     ---- cue shown at +0 ms : >>> TOUCH the voltage source with the leads
+ 156902 ms     +   84 ms  min=-0.0246 max=-0.0246 V=0.0097
+ 157187 ms     +  368 ms  min=-0.0246 max=0.0132 V=0.0132
+ 157636 ms     +  818 ms  min=-0.0246 max=0.0237 V=0.0237
+ 158065 ms     + 1246 ms  min=-0.0246 max=0.0237 V=0.0187
+ 158522 ms     + 1703 ms  min=-0.0246 max=1.2801 V=1.2801
+ 158965 ms     + 2146 ms  min=-0.0246 max=1.2919 V=1.2919
+ 159401 ms     + 2582 ms  min=-0.0246 max=1.2919 V=1.1714
+ 159827 ms     + 3009 ms  min=-0.0246 max=1.2919 V=1.2731
+ 160267 ms     + 3448 ms  min=-0.0246 max=1.2986 V=1.2986
+ 160862 ms     ---- cue shown at +4044 ms : >>> REMOVE the leads from the source, then SHORT them together
+ 162490 ms     + 5671 ms  min=-0.0246 max=1.2986 V=0.1898
+ 162931 ms     + 6112 ms  min=-0.0246 max=1.2986 V=0.0122
+ 163390 ms     + 6571 ms  min=-0.0246 max=1.2986 V=0.0112
+ 163829 ms     + 7010 ms  min=-0.0246 max=1.2986 V=0.0062
+ 164282 ms     + 7464 ms  min=-0.0246 max=1.2986 V=0.0022
+ 165865 ms     102 samples in 9000 ms (88 ms each), 14 changes
+ 165867 ms  -- A: clear statistics sent raw, no mode change, no pause : how fast do min and max follow ?
+ 165992 ms     before : min=-0.0246 max=1.2986 V=0.0022
+ 166075 ms     CLEAR_STATS written
+ 166157 ms     +   81 ms  min=-0.0246 max=1.2986 V=0.0022
+ 166435 ms     +  359 ms  min=0.0022 max=0.0022 V=0.0022
+ 167398 ms     + 1322 ms  min=0.0019 max=0.0022 V=0.0019
+ 167830 ms     + 1754 ms  min=0.0019 max=0.0022 V=0.0022
+ 168602 ms     29 samples in 2500 ms (86 ms each), 4 changes
+ 168605 ms  -- B: same thing through the library, kept-mode path. lastMeasure must not show the old min/max
+ 176761 ms     before : min=0.0019 max=1.2986 V=0.0022
+ 177347 ms  SimpleExecute(V(3)) 585 ms success=true value=0 V secondary=undefined | deviceMode=V(3) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+ 177349 ms          lastMeasure={"Description":"Voltage","Value":0,"Unit":"V","Minimum":0,"Maximum":1.3,"Timestamp":"2026-12-18T20:56:57.901Z","error":false}
+ 177430 ms     +   80 ms  min=0.0022 max=0.0022 V=0.0022
+ 178900 ms     18 samples in 1500 ms (83 ms each), 1 changes
+ 179393 ms  Execute(OFF(100)) 491 ms error=false | writes=[MODE OFF(100)] requests=4
+ 179395 ms  ===== end of T4 statistics cleared without the pause =====
+ 183711 ms  ===== T5 mode changed outside the library =====
+ 185493 ms  Execute(V(3)) 1780 ms error=false | writes=[MODE OFF(100), MODE V(3), CLEAR_STATS, RESET_POWEROFF] requests=7
+ 185495 ms  -- Part 1 : mode changed by a raw write while the library still believes V. Expect [MODE OFF, MODE V, ...]
+ 185979 ms     raw mode now mV(4), library believes V(3)
+ 187897 ms  SimpleExecute(V(3)) 1917 ms success=true value=0.01 V secondary=undefined | deviceMode=V(3) | writes=[MODE OFF(100), MODE V(3), CLEAR_STATS, RESET_POWEROFF] requests=8
+ 187899 ms          lastMeasure={"Description":"Voltage","Value":0.01,"Unit":"V","Minimum":-5.47,"Maximum":0.01,"Timestamp":"2026-12-18T20:57:08.410Z","error":false}
+ 187901 ms  -- Part 2 : mode register while the mode is changed on the meter KEYBOARD
+ 187902 ms     ---- cue shown at +0 ms : >>> On the METER KEYBOARD : change the measurement function, then press HOLD if there is such a key
+ 187983 ms     +   80 ms  mode=V(3)
+ 202983 ms     167 samples in 15000 ms (90 ms each), 1 changes
+ 203994 ms     library sees V(3)
+ 204690 ms  SimpleExecute(V(3)) 694 ms success=true value=0.02 V secondary=undefined | deviceMode=V(3) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+ 204692 ms          lastMeasure={"Description":"Voltage","Value":0.02,"Unit":"V","Minimum":0.01,"Maximum":0.01,"Timestamp":"2026-12-18T20:57:25.233Z","error":false}
+ 205198 ms  Execute(OFF(100)) 503 ms error=false | writes=[MODE OFF(100)] requests=4
+ 205200 ms  ===== end of T5 mode changed outside the library =====
+ 212877 ms  ===== T6 pulse count on a repeated command =====
+ 214835 ms  Execute(PulseTrain(37)) 1956 ms error=false | writes=[MODE OFF(100), MODE PulseTrain(37), CLEAR_STATS, RESET_POWEROFF] requests=9
+ 215453 ms  SimpleExecute(PulseTrain(37)) 616 ms success=true value=0  secondary=0 | deviceMode=PulseTrain(37) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+ 215455 ms          lastMeasure={"Description":"Pulse ON","Value":0,"Unit":"","SecondaryDescription":"Pulse OFF","SecondaryValue":0,"SecondaryUnit":"","Timestamp":"2026-12-18T20:57:35.972Z","error":false}
+ 215457 ms  -- Counting
+ 215458 ms     lastMeasure {"on":0,"off":0}
+ 227047 ms  -- Kept-mode repeat : does the count go back to 0, as it did when the mode was written again ?
+ 227662 ms  SimpleExecute(PulseTrain(37)) 613 ms success=true value=0  secondary=0 | deviceMode=PulseTrain(37) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+ 227664 ms          lastMeasure={"Description":"Pulse ON","Value":0,"Unit":"","SecondaryDescription":"Pulse OFF","SecondaryValue":0,"SecondaryUnit":"","Timestamp":"2026-12-18T20:57:48.277Z","error":false}
+ 229177 ms     1.5 s later : lastMeasure {"on":0,"off":0}
+ 229179 ms  -- Reference : OFF then the mode again (the old behaviour)
+ 229578 ms  Execute(OFF(100)) 397 ms error=false | writes=[MODE OFF(100)] requests=2
+ 231375 ms  SimpleExecute(PulseTrain(37)) 1795 ms success=true value=0  secondary=0 | deviceMode=PulseTrain(37) | writes=[MODE OFF(100), MODE PulseTrain(37), CLEAR_STATS, RESET_POWEROFF] requests=7
+ 231377 ms          lastMeasure={"Description":"Pulse ON","Value":0,"Unit":"","SecondaryDescription":"Pulse OFF","SecondaryValue":0,"SecondaryUnit":"","Timestamp":"2026-12-18T20:57:51.925Z","error":false}
+ 231731 ms  Execute(OFF(100)) 352 ms error=false | writes=[MODE OFF(100)] requests=2
+ 231733 ms  ===== end of T6 pulse count on a repeated command =====
+ 252845 ms  ===== T7a pair OWON =====
+# ---- Second run, same day : T7b with the OWON B41T+ in mA DC in series with the MSC output (page clock restarted) ----
+ 111626 ms  ===== T7b generation end to end =====
+ 111987 ms  Execute(OFF(100)) 360 ms error=false | writes=[MODE OFF(100)] requests=2
+ 113992 ms  -- Setpoint changes. The meter must pass through OFF each time (lowest value near 0), on this branch as before.
+ 118996 ms  GEN_mA_active 4 : returned after 1038 ms | before=0.000 mA | writes=[MODE OFF(100), FC16@210[0,16512], MODE GEN_mA_active(102), RESET_POWEROFF] requests=18
+ 118997 ms     OWON : +323:0.000  +798:0.006  +1278:3.984  +1824:3.984  +2298:3.984  +2778:3.984  +3318:3.984  +3804:3.984  +4278:3.984  +4818:3.984
+ 118998 ms     first move +1278 ms, settled within 0.05 mA of 4 at +1278 ms, lowest value during the change 0.000 mA  <-- the command returned BEFORE the output settled
+ 124001 ms  GEN_mA_active 12 : returned after 949 ms | before=3.984 mA | writes=[MODE OFF(100), FC16@210[0,16704], MODE GEN_mA_active(102), RESET_POWEROFF] requests=17
+ 124002 ms     OWON : +293:3.984  +773:0.004  +1318:11.955  +1793:11.955  +2278:11.955  +2813:11.955  +3293:11.955  +3773:11.955  +4313:11.955  +4793:11.955
+ 124003 ms     first move +773 ms, settled within 0.12 mA of 12 at +1318 ms, lowest value during the change 0.004 mA  <-- the command returned BEFORE the output settled
+ 129007 ms  GEN_mA_active 20 : returned after 1144 ms | before=11.955 mA | writes=[MODE OFF(100), FC16@210[0,16800], MODE GEN_mA_active(102), RESET_POWEROFF] requests=20
+ 129008 ms     OWON : +268:11.955  +808:0.000  +1288:19.926  +1768:19.926  +2313:19.926  +2788:19.927  +3268:19.927  +3808:19.927  +4288:19.927  +4768:19.927
+ 129009 ms     first move +808 ms, settled within 0.20 mA of 20 at +1288 ms, lowest value during the change 0.000 mA  <-- the command returned BEFORE the output settled
+ 134012 ms  GEN_mA_active 12 : returned after 927 ms | before=19.927 mA | writes=[MODE OFF(100), FC16@210[0,16704], MODE GEN_mA_active(102), RESET_POWEROFF] requests=18
+ 134013 ms     OWON : +301:19.927  +781:0.003  +1261:11.955  +1802:11.955  +2282:11.955  +2761:11.955  +3302:11.955  +3782:11.955  +4262:11.955  +4807:11.955
+ 134014 ms     first move +781 ms, settled within 0.12 mA of 12 at +1261 ms, lowest value during the change 0.003 mA  <-- the command returned BEFORE the output settled
+ 139017 ms  GEN_mA_active 4 : returned after 1132 ms | before=11.955 mA | writes=[MODE OFF(100), FC16@210[0,16512], MODE GEN_mA_active(102), RESET_POWEROFF] requests=19
+ 139018 ms     OWON : +277:11.955  +757:0.000  +1302:3.984  +1777:3.984  +2262:3.984  +2797:3.984  +3277:3.984  +3757:3.984  +4297:3.984  +4777:3.984
+ 139019 ms     first move +757 ms, settled within 0.05 mA of 4 at +1302 ms, lowest value during the change 0.000 mA  <-- the command returned BEFORE the output settled
+ 144022 ms  GEN_mA_active 20 : returned after 922 ms | before=3.984 mA | writes=[MODE OFF(100), FC16@210[0,16800], MODE GEN_mA_active(102), RESET_POWEROFF] requests=17
+ 144023 ms     OWON : +257:3.984  +797:0.004  +1272:19.926  +1752:19.926  +2297:19.926  +2773:19.927  +3252:19.927  +3792:19.927  +4272:19.927  +4752:19.927
+ 144024 ms     first move +797 ms, settled within 0.20 mA of 20 at +1272 ms, lowest value during the change 0.004 mA  <-- the command returned BEFORE the output settled
+ 149027 ms  GEN_mA_active 0 : returned after 1237 ms | before=19.927 mA | writes=[MODE OFF(100), FC16@210[0,0], MODE GEN_mA_active(102), RESET_POWEROFF] requests=20
+ 149028 ms     OWON : +292:19.927  +767:10.448  +1247:0.003  +1787:0.003  +2267:0.003  +2747:0.003  +3287:0.003  +3767:0.003  +4247:0.003  +4787:0.003
+ 149029 ms     first move +767 ms, settled within 0.05 mA of 0 at +1247 ms, lowest value during the change 0.003 mA  <-- the command returned BEFORE the output settled
+ 154032 ms  GEN_mA_active 20 : returned after 916 ms | before=0.003 mA | writes=[MODE OFF(100), FC16@210[0,16800], MODE GEN_mA_active(102), RESET_POWEROFF] requests=18
+ 154033 ms     OWON : +322:0.003  +742:0.003  +1282:19.926  +1762:19.927  +2242:19.927  +2782:19.927  +3267:19.927  +3747:19.927  +4286:19.927  +4762:19.927
+ 154034 ms     first move +1282 ms, settled within 0.20 mA of 20 at +1282 ms, lowest value during the change 0.003 mA  <-- the command returned BEFORE the output settled
+ 154035 ms  -- Same setpoint sent again : generation is not a kept mode, so the output is expected to dip
+ 159038 ms  GEN_mA_active 20 again : returned after 1156 ms | before=19.927 mA | writes=[MODE OFF(100), FC16@210[0,16800], MODE GEN_mA_active(102), RESET_POWEROFF] requests=17
+ 159039 ms     OWON : +241:19.927  +776:0.000  +1256:19.926  +1736:19.927  +2276:19.927  +2756:19.927  +3236:19.927  +3781:19.927  +4256:19.927  +4736:19.927
+ 159040 ms     first move +776 ms, settled within 0.20 mA of 20 at +1256 ms, lowest value during the change 0.000 mA  <-- the command returned BEFORE the output settled
+ 164043 ms  GEN_mA_active 12 : returned after 1136 ms | before=19.927 mA | writes=[MODE OFF(100), FC16@210[0,16704], MODE GEN_mA_active(102), RESET_POWEROFF] requests=18
+ 164044 ms     OWON : +271:19.927  +751:0.000  +1236:11.955  +1777:11.955  +2251:11.955  +2736:11.955  +3271:11.955  +3751:11.955  +4231:11.955  +4775:11.955
+ 164045 ms     first move +751 ms, settled within 0.12 mA of 12 at +1236 ms, lowest value during the change 0.000 mA  <-- the command returned BEFORE the output settled
+ 164046 ms  -- BEHAVIOUR CHANGE : the continuity threshold no longer switches the meter OFF. Before, this command stopped the generation.
+ 168047 ms  SET_ContinuityThreshold 75 during generation : returned after 450 ms | before=11.955 mA | writes=[] requests=12
+ 168049 ms     OWON : +250:11.955  +729:11.956  +1265:11.956  +1745:11.955  +2225:11.955  +2770:11.955  +3245:11.955  +3730:11.955
+ 168050 ms     output must not move : min=11.955 max=11.956 mA
+ 168051 ms  -- Two commands back to back, as SE_HW_FAT sends them
+ 176057 ms  GEN 4 then GEN 4 : returned after 1830 ms | before=11.955 mA | writes=[MODE OFF(100), FC16@210[0,16512], MODE GEN_mA_active(102), RESET_POWEROFF, MODE OFF(100), FC16@210[0,16512], MODE GEN_mA_active(102), RESET_POWEROFF] requests=31
+ 176058 ms     OWON : +260:11.955  +806:0.000  +1220:3.984  +1760:0.897  +2245:3.984  +2720:3.984  +3260:3.984  +3746:3.984  +4220:3.984  +4700:3.984  +5240:3.984  +5726:3.984  +6205:3.984  +6740:3.984  +7220:3.984  +7706:3.984
+ 176060 ms     first move +806 ms, settled within 0.05 mA of 4 at +2245 ms, lowest value during the change 0.000 mA  <-- the command returned BEFORE the output settled
+ 179063 ms  OFF : returned after 327 ms | before=3.984 mA | writes=[MODE OFF(100)] requests=5
+ 179064 ms     OWON : +236:3.984  +716:0.000  +1196:0.000  +1731:0.000  +2211:0.000  +2696:0.000
+ 179066 ms     first move +716 ms, settled within 0.05 mA of 0 at +716 ms, lowest value during the change 0.000 mA  <-- the command returned BEFORE the output settled
+ 179067 ms  ===== end of T7b generation end to end =====
+# ---- Third run, same day : T8 with the OWON B41T+ in Hz across the MSC pulse/frequency output. Bundle with the 400 ms wait after CLEAR_STATS. ----
+# NaN = the OWON shows no value (overload flag) while it locks on a new frequency. In Hz the OWON sends one value about every 1.05 s.
+ 150109 ms  ===== T8 frequency and pulses end to end =====
+ 150453 ms  Execute(OFF(100)) 343 ms error=false | writes=[MODE OFF(100)] requests=2
+ 150455 ms  -- Levels of the output : 0 V and 2 V
+ 150913 ms  SimpleExecute(SET_Ulow(1004), 0) 457 ms success=true value=0  secondary=0 | deviceMode=OFF(100) | writes=[MODE OFF(100), FC16@264[0,0]] requests=3
+ 150914 ms          lastMeasure={}
+ 151378 ms  SimpleExecute(SET_Uhigh(1005), 2) 463 ms success=true value=0  secondary=0 | deviceMode=OFF(100) | writes=[MODE OFF(100), FC16@262[46118,15767]] requests=3
+ 151379 ms          lastMeasure={}
+ 152883 ms  -- Frequency steps. 'expected' is the frequency after rounding to 50 us ticks (3000 Hz gives 2857.14, 7000 Hz gives 6666.67)
+ 159890 ms  GEN_Frequency 100 (expected 100.00 Hz) : returned after 2114 ms | before=0.00 Hz | writes=[MODE OFF(100), FC16@254[100,0,100,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=22
+ 159891 ms     OWON : +794:0.00  +1874:NaN  +2294:100.00  +3374:100.00  +4453:100.00  +5654:100.00  +6493:100.00
+ 159892 ms     first move seen +2294 ms, within 1.00 Hz of 100 from +2294 ms, lowest value NaN, highest NaN Hz
+ 166894 ms  GEN_Frequency 1000 (expected 1000.00 Hz) : returned after 2080 ms | before=100.00 Hz | writes=[MODE OFF(100), FC16@254[10,0,10,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=20
+ 166895 ms     OWON : +570:100.00  +1585:NaN  +1705:1000.00  +2785:1001.00  +3805:1000.00  +4885:1000.00  +5910:1000.00  +6984:1000.00
+ 166897 ms     first move seen +1705 ms, within 10.00 Hz of 1000 from +1705 ms, lowest value NaN, highest NaN Hz
+ 173899 ms  GEN_Frequency 50 (expected 50.00 Hz) : returned after 2086 ms | before=1000.00 Hz | writes=[MODE OFF(100), FC16@254[200,0,200,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=22
+ 173900 ms     OWON : +1000:152.00  +1540:50.00  +2620:50.00  +3640:50.00  +4719:50.00  +5740:50.00  +6820:50.00
+ 173901 ms     first move seen +1000 ms, within 0.50 Hz of 50 from +1540 ms, lowest value 50.00, highest 152.00 Hz
+ 180903 ms  GEN_Frequency 3000 (expected 2857.14 Hz) : returned after 2136 ms | before=50.00 Hz | writes=[MODE OFF(100), FC16@254[3,0,4,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=20
+ 180904 ms     OWON : +895:50.00  +1915:0.00  +2095:NaN  +2635:NaN  +2756:2860.00  +3835:2858.00  +4915:2857.00  +5935:2857.00  +6956:2857.00
+ 180906 ms     first move seen +2756 ms, within 28.57 Hz of 2857.1428571428573 from +2756 ms, lowest value NaN, highest NaN Hz
+ 187909 ms  GEN_Frequency 10000 (expected 10000.00 Hz) : returned after 2126 ms | before=2857.00 Hz | writes=[MODE OFF(100), FC16@254[1,0,1,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=22
+ 187910 ms     OWON : +1030:5566.00  +2050:9999.00  +3130:9999.00  +4150:9999.00  +5230:9999.00  +6250:9999.00
+ 187911 ms     first move seen +1030 ms, within 100.00 Hz of 10000 from +2050 ms, lowest value 5566.00, highest 9999.00 Hz
+ 194913 ms  GEN_Frequency 7000 (expected 6666.67 Hz) : returned after 2155 ms | before=9999.00 Hz | writes=[MODE OFF(100), FC16@254[1,0,2,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=20
+ 194915 ms     OWON : +325:8613.00  +1345:5563.00  +2425:6666.00  +3445:6666.00  +4585:6666.00  +5545:6666.00  +6625:6666.00
+ 194916 ms     first move seen +325 ms, within 66.67 Hz of 6666.666666666667 from +2425 ms, lowest value 5563.00, highest 8613.00 Hz
+ 201918 ms  GEN_Frequency 10 (expected 10.00 Hz) : returned after 2060 ms | before=6666.00 Hz | writes=[MODE OFF(100), FC16@254[1000,0,1000,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=22
+ 201920 ms     OWON : +640:3931.00  +1720:10.00  +2200:0.00  +3280:10.00  +4300:10.00  +5380:10.00  +6400:10.00
+ 201921 ms     first move seen +640 ms, within 0.50 Hz of 10 from +3280 ms, lowest value 0.00, highest 3931.00 Hz
+ 208928 ms  GEN_Frequency 100 (expected 100.00 Hz) : returned after 2069 ms | before=10.00 Hz | writes=[MODE OFF(100), FC16@254[100,0,100,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=20
+ 208930 ms     OWON : +474:10.00  +1554:NaN  +2034:95.30  +3119:100.00  +4134:100.00  +5214:100.00  +6234:100.00
+ 208931 ms     first move seen +2034 ms, within 1.00 Hz of 100 from +3119 ms, lowest value NaN, highest NaN Hz
+ 208933 ms  -- Same frequency sent again : the output is expected to stop and restart
+ 215938 ms  GEN_Frequency 100 again : returned after 2110 ms | before=100.00 Hz | writes=[MODE OFF(100), FC16@254[100,0,100,0], MODE GEN_Frequency(136), FC16@207[9,1], RESET_POWEROFF] requests=22
+ 215940 ms     OWON : +309:100.00  +1324:100.00  +2404:100.00  +3424:100.00  +4504:100.00  +5523:100.00  +6604:100.00
+ 215942 ms     first move seen +none ms, within 1.00 Hz of 100 from +309 ms, lowest value 100.00, highest 100.00 Hz
+ 215943 ms     lastSetpoint={"Description":"Frequency ON","Value":100,"Unit":"Hz","SecondaryDescription":"Frequency OFF","SecondaryValue":100,"SecondaryUnit":"Hz","Timestamp":"2026-12-18T21:16:24.032Z","error":false} deviceMode=GEN_Frequency(136)
+ 215945 ms  -- The continuity threshold during a frequency generation must not stop it
+ 219948 ms  SET_ContinuityThreshold 75 during generation : returned after 444 ms | before=100.00 Hz | writes=[] requests=12
+ 219950 ms     OWON : +617:100.00  +1692:100.00  +2712:100.00  +3797:100.00
+ 219951 ms     no target for this step, range seen : min=100.00 max=100.00 Hz
+ 223953 ms  OFF : returned after 455 ms | before=100.00 Hz | writes=[MODE OFF(100)] requests=8
+ 223955 ms     OWON : +925:100.00  +1885:0.00  +2905:0.00  +3989:0.00
+ 223958 ms     first move seen +1885 ms, within 0.50 Hz of 0 from +1885 ms, lowest value 0.00, highest 100.00 Hz
+ 223961 ms  -- Pulse trains. The OWON cannot count : the length of the burst gives the count, within one OWON period.
+ 223963 ms     The library writes twice the count (the meter counts level changes). A burst twice too long or too short would show a wrong factor.
+ 234968 ms  GEN_PulseTrain 500 pulses at 100 Hz, expected burst 5.0 s : returned after 2303 ms | before=0.00 Hz | writes=[MODE OFF(100), FC16@252[1000,0], FC16@254[100,0,100,0], MODE GEN_PulseTrain(137), FC16@207[9,2], RESET_POWEROFF] requests=32
+ 234970 ms     OWON : +998:NaN  +1532:100.00  +2612:100.00  +3692:100.00  +4713:100.00  +5733:100.00  +6812:100.00  +7832:0.00  +8913:0.00  +9932:0.00
+ 234972 ms     no target for this step, range seen : min=NaN max=NaN Hz
+ 234973 ms     burst seen at 100 Hz for 5.3 s to 7.3 s : 528 to 732 pulses, for 500 requested
+ 234975 ms     lastSetpoint={"Description":"Frequency ON","Value":100,"Unit":"Hz","SecondaryDescription":"Frequency OFF","SecondaryValue":100,"SecondaryUnit":"Hz","Timestamp":"2026-12-18T21:16:42.388Z","error":false}
+ 242979 ms  GEN_PulseTrain 2000 pulses at 1000 Hz, expected burst 2.0 s : returned after 2541 ms | before=0.00 Hz | writes=[MODE OFF(100), FC16@252[4000,0], FC16@254[10,0,10,0], MODE GEN_PulseTrain(137), FC16@207[9,2], RESET_POWEROFF] requests=27
+ 242981 ms     OWON : +7:0.00  +1021:0.00  +2102:NaN  +2641:NaN  +2821:1000.00  +3781:1001.00  +4802:239.00  +6001:0.00  +6422:0.00  +7447:0.00
+ 242983 ms     no target for this step, range seen : min=NaN max=NaN Hz
+ 242984 ms     burst seen at 1000 Hz for 1.0 s to 3.0 s : 960 to 3012 pulses, for 2000 requested
+ 242986 ms     lastSetpoint={"Description":"Frequency ON","Value":1000,"Unit":"Hz","SecondaryDescription":"Frequency OFF","SecondaryValue":1000,"SecondaryUnit":"Hz","Timestamp":"2026-12-18T21:16:50.387Z","error":false}
+ 254988 ms  GEN_PulseTrain 300 pulses at 50 Hz, expected burst 6.0 s : returned after 2361 ms | before=0.00 Hz | writes=[MODE OFF(100), FC16@252[600,0], FC16@254[200,0,200,0], MODE GEN_PulseTrain(137), FC16@207[9,2], RESET_POWEROFF] requests=35
+ 254990 ms     OWON : +510:0.00  +1531:0.00  +2611:NaN  +3091:50.00  +4231:50.00  +5191:50.00  +6271:50.00  +7291:50.00  +8370:50.00  +9391:0.00  +10471:0.00  +11491:0.00
+ 254992 ms     no target for this step, range seen : min=NaN max=NaN Hz
+ 254996 ms     burst seen at 50 Hz for 5.3 s to 7.3 s : 264 to 366 pulses, for 300 requested
+ 254999 ms     lastSetpoint={"Description":"Frequency ON","Value":50,"Unit":"Hz","SecondaryDescription":"Frequency OFF","SecondaryValue":50,"SecondaryUnit":"Hz","Timestamp":"2026-12-18T21:17:03.218Z","error":false}
+ 255338 ms  Execute(OFF(100)) 337 ms error=false | writes=[MODE OFF(100)] requests=2
+ 255340 ms  ===== end of T8 frequency and pulses end to end =====
+# ---- Fourth run, same day : T9 with the OWON B41T+ in DC V (auto range) across the MSC voltage output ----
+# Values seen during a change (negative values, 130.32 V, 0.4995 for 4.995) come with a change of range of the OWON : not reliable.
+# GEN_mV 100 was NOT generated : the OWON stayed at -10.6 mV. With the output OFF the OWON input floats at about 5 mV.
+ 282341 ms  ===== T9 voltage end to end =====
+ 282843 ms  Execute(OFF(100)) 500 ms error=false | writes=[MODE OFF(100)] requests=2
+ 284848 ms  -- GEN_V. A change of range of the OWON (auto range) adds to the times seen : compare steps within one range (1, 2, 5 V) with the others.
+ 290853 ms  GEN_V(103) 1 : returned after 1337 ms | before=0.0055 V | writes=[MODE OFF(100), FC16@212[0,16256], MODE GEN_V(103), RESET_POWEROFF] requests=21
+ 290855 ms     OWON : +352:0.0055  +892:-0.8046  +1427:0.9995  +1852:0.9995  +2692:0.9995  +2867:0.9995  +3347:0.9995  +3887:0.9995  +4432:0.9995  +4847:0.9994  +5387:0.9994  +5927:0.9994
+ 290859 ms     first move seen +892 ms, within 0.01 V of 1 from +1427 ms, lowest value -0.8046, highest 0.9995 V
+ 296863 ms  GEN_V(103) 2 : returned after 1017 ms | before=0.9994 V | writes=[MODE OFF(100), FC16@212[0,16384], MODE GEN_V(103), RESET_POWEROFF] requests=19
+ 296865 ms     OWON : +337:0.9994  +881:-0.8086  +1477:1.9990  +1842:1.9990  +2377:1.9990  +2917:1.9991  +3403:1.9991  +3877:1.9990  +4417:1.9990  +4897:1.9990  +5441:1.9990  +5861:1.9990
+ 296867 ms     first move seen +881 ms, within 0.02 V of 2 from +1477 ms, lowest value -0.8086, highest 1.9991 V
+ 302873 ms  GEN_V(103) 5 : returned after 1264 ms | before=1.9990 V | writes=[MODE OFF(100), FC16@212[0,16544], MODE GEN_V(103), RESET_POWEROFF] requests=21
+ 302875 ms     OWON : +329:1.9990  +869:4.0700  +1409:4.9950  +1889:4.9950  +2369:4.9950  +2975:4.9950  +3389:4.9950  +3870:4.9950  +4349:4.9950  +4890:4.9950  +5369:4.9950  +5849:4.9950
+ 302877 ms     first move seen +869 ms, within 0.05 V of 5 from +1409 ms, lowest value 1.9990, highest 4.9950 V
+ 308879 ms  GEN_V(103) 2 : returned after 1015 ms | before=4.9950 V | writes=[MODE OFF(100), FC16@212[0,16384], MODE GEN_V(103), RESET_POWEROFF] requests=19
+ 308881 ms     OWON : +379:0.4975  +979:-0.7813  +1345:1.9989  +1939:1.9989  +2480:1.9989  +2899:1.9989  +3380:1.9989  +3859:1.9989  +4339:1.9989  +4879:1.9989  +5359:1.9989  +5844:1.9989
+ 308883 ms     first move seen +379 ms, within 0.02 V of 2 from +1345 ms, lowest value -0.7813, highest 1.9989 V
+ 314888 ms  GEN_V(103) 1 : returned after 1245 ms | before=1.9989 V | writes=[MODE OFF(100), FC16@212[0,16256], MODE GEN_V(103), RESET_POWEROFF] requests=21
+ 314891 ms     OWON : +313:1.9989  +853:-0.9390  +1333:0.9994  +1873:0.9994  +2353:0.9994  +2833:0.9994  +3313:0.9994  +3858:0.9995  +4338:0.9995  +4813:0.9994  +5353:0.9994  +5834:0.9993
+ 314895 ms     first move seen +853 ms, within 0.01 V of 1 from +1333 ms, lowest value -0.9390, highest 1.9989 V
+ 320903 ms  GEN_V(103) 10 : returned after 918 ms | before=0.9993 V | writes=[MODE OFF(100), FC16@212[0,16672], MODE GEN_V(103), RESET_POWEROFF] requests=19
+ 320905 ms     OWON : +299:0.9993  +838:-10.7860  +1323:9.9910  +1858:9.9910  +2398:9.9910  +2819:9.9910  +3358:9.9910  +3903:9.9910  +4318:9.9910  +4983:9.9910  +5338:9.9910  +5819:9.9910
+ 320907 ms     first move seen +838 ms, within 0.10 V of 10 from +1323 ms, lowest value -10.7860, highest 9.9910 V
+ 326913 ms  GEN_V(103) 24 : returned after 1284 ms | before=9.9910 V | writes=[MODE OFF(100), FC16@212[0,16832], MODE GEN_V(103), RESET_POWEROFF] requests=21
+ 326916 ms     OWON : +349:0.9991  +889:130.3200  +1373:23.9600  +1849:23.9600  +2394:23.9600  +2869:23.9600  +3534:23.9600  +3889:23.9600  +4369:23.9600  +4854:23.9600  +5394:23.9600  +5874:23.9600
+ 326917 ms     first move seen +349 ms, within 0.24 V of 24 from +1373 ms, lowest value 0.9991, highest 130.3200 V
+ 332923 ms  GEN_V(103) 10 : returned after 919 ms | before=23.9600 V | writes=[MODE OFF(100), FC16@212[0,16672], MODE GEN_V(103), RESET_POWEROFF] requests=19
+ 332925 ms     OWON : +339:0.2373  +879:NaN  +1359:9.9910  +1904:9.9910  +2444:9.9910  +2864:9.9910  +3344:9.9910  +3884:9.9910  +4423:9.9910  +4839:9.9900  +5379:9.9900  +5863:9.9910
+ 332927 ms     first move seen +339 ms, within 0.10 V of 10 from +1359 ms, lowest value NaN, highest NaN V
+ 338929 ms  GEN_V(103) 0 : returned after 1254 ms | before=9.9910 V | writes=[MODE OFF(100), FC16@212[0,0], MODE GEN_V(103), RESET_POWEROFF] requests=21
+ 338932 ms     OWON : +389:0.9991  +875:-1.1576  +1349:0.0002  +1834:0.0002  +2369:0.0002  +2849:0.0001  +3334:0.0001  +3869:0.0002  +4354:0.0002  +4953:0.0001  +5369:0.0001  +5909:0.0001
+ 338936 ms     first move seen +389 ms, within 0.01 V of 0 from +1349 ms, lowest value -1.1576, highest 0.9991 V
+ 344944 ms  GEN_V(103) 5 : returned after 1064 ms | before=0.0001 V | writes=[MODE OFF(100), FC16@212[0,16544], MODE GEN_V(103), RESET_POWEROFF] requests=19
+ 344946 ms     OWON : +319:0.0001  +859:-1.1070  +1339:4.9950  +1879:4.9940  +2359:4.9940  +2844:4.9950  +3379:4.9950  +3859:4.9950  +4339:4.9950  +4884:4.9950  +5359:4.9950  +5839:4.9950
+ 344948 ms     first move seen +859 ms, within 0.05 V of 5 from +1339 ms, lowest value -1.1070, highest 4.9950 V
+ 344950 ms  -- Same setpoint sent again : the output is expected to pass through OFF
+ 350953 ms  GEN_V(103) 5 again : returned after 1271 ms | before=4.9950 V | writes=[MODE OFF(100), FC16@212[0,16544], MODE GEN_V(103), RESET_POWEROFF] requests=21
+ 350956 ms     OWON : +366:0.4995  +846:6.2330  +1391:4.9950  +1866:4.9950  +2350:4.9950  +2886:4.9950  +3371:4.9950  +3846:4.9950  +4391:4.9950  +4931:4.9950  +5466:4.9950  +5891:4.9950
+ 350958 ms     first move seen +366 ms, within 0.05 V of 5 from +1391 ms, lowest value 0.4995, highest 6.2330 V
+ 350960 ms     lastSetpoint={"Description":"Voltage","Value":5,"Unit":"V","Timestamp":"2026-12-18T21:18:38.988Z","error":false} deviceMode=GEN_V(103)
+ 356963 ms  OFF : returned after 356 ms | before=4.9950 V | writes=[MODE OFF(100)] requests=10
+ 356966 ms     OWON : +356:0.4913  +836:0.0086  +1381:0.0070  +1856:0.0064  +2336:0.0064  +2880:0.0059  +3356:0.0059  +4022:0.0058  +4381:0.0058  +4861:0.0057  +5461:0.0057  +5876:0.0056
+ 356968 ms     first move seen +356 ms, within 0.01 V of 0 from +836 ms, lowest value 0.0056, highest 0.4913 V
+ 356972 ms  -- GEN_mV
+ 362979 ms  GEN_mV(104) 10 : returned after 923 ms | before=5.60 mV | writes=[MODE OFF(100), FC16@212[0,16672], MODE GEN_mV(104), RESET_POWEROFF] requests=19
+ 362981 ms     OWON : +348:5.60  +943:-7.00  +1367:10.00  +1848:10.00  +2323:9.90  +2927:9.90  +3463:9.90  +3827:9.90  +4363:9.90  +4848:9.90  +5328:9.90  +5868:9.90
+ 362983 ms     first move seen +943 ms, within 0.20 mV of 10 from +1367 ms, lowest value -7.00, highest 10.00 mV
+ 368988 ms  GEN_mV(104) 50 : returned after 1023 ms | before=9.90 mV | writes=[MODE OFF(100), FC16@212[0,16968], MODE GEN_mV(104), RESET_POWEROFF] requests=21
+ 368990 ms     OWON : +338:9.90  +817:-10.30  +1358:49.90  +1837:49.90  +2378:49.90  +2857:49.90  +3338:49.90  +3818:49.90  +4358:49.90  +4837:49.90  +5318:49.90  +5857:49.90
+ 368992 ms     first move seen +817 ms, within 0.50 mV of 50 from +1358 ms, lowest value -10.30, highest 49.90 mV
+ 374998 ms  GEN_mV(104) 100 : returned after 1014 ms | before=49.90 mV | writes=[MODE OFF(100), FC16@212[0,17096], MODE GEN_mV(104), RESET_POWEROFF] requests=19
+ 375001 ms     OWON : +324:49.90  +804:-12.10  +1348:-10.60  +1828:-10.60  +2309:-10.60  +2848:-10.70  +3384:-10.70  +3810:-10.60  +4410:-10.60  +4829:-10.60  +5369:-10.60  +5849:-10.60
+ 375004 ms     first move seen +804 ms, within 1.00 mV of 100 from +never ms, lowest value -12.10, highest 49.90 mV
+ 381008 ms  GEN_mV(104) 50 : returned after 1132 ms | before=-10.60 mV | writes=[MODE OFF(100), FC16@212[0,16968], MODE GEN_mV(104), RESET_POWEROFF] requests=21
+ 381011 ms     OWON : +316:-10.60  +797:-0.50  +1337:49.90  +1817:49.90  +2297:49.90  +2896:49.90  +3316:49.90  +3796:49.90  +4396:49.90  +4877:49.90  +5296:49.90  +5836:49.90
+ 381013 ms     first move seen +797 ms, within 0.50 mV of 50 from +1337 ms, lowest value -10.60, highest 49.90 mV
+ 387018 ms  GEN_mV(104) 10 : returned after 1003 ms | before=49.90 mV | writes=[MODE OFF(100), FC16@212[0,16672], MODE GEN_mV(104), RESET_POWEROFF] requests=19
+ 387020 ms     OWON : +304:49.90  +849:-2.30  +1388:10.00  +1868:9.90  +2348:9.90  +2829:9.90  +3304:9.90  +3788:10.00  +4329:9.90  +4809:9.90  +5288:10.00  +5824:10.00
+ 387023 ms     first move seen +849 ms, within 0.20 mV of 10 from +1388 ms, lowest value -2.30, highest 49.90 mV
+ 393028 ms  GEN_mV(104) 0 : returned after 983 ms | before=10.00 mV | writes=[MODE OFF(100), FC16@212[0,0], MODE GEN_mV(104), RESET_POWEROFF] requests=21
+ 393031 ms     OWON : +357:9.90  +778:-4.10  +1439:0.00  +1798:0.00  +2278:0.00  +2818:0.00  +3298:0.00  +3779:0.00  +4318:0.00  +4858:0.00  +5278:0.00  +5818:0.00
+ 393033 ms     first move seen +778 ms, within 0.20 mV of 0 from +1439 ms, lowest value -4.10, highest 9.90 mV
+ 399038 ms  GEN_mV(104) 50 : returned after 910 ms | before=0.00 mV | writes=[MODE OFF(100), FC16@212[0,16968], MODE GEN_mV(104), RESET_POWEROFF] requests=19
+ 399041 ms     OWON : +286:0.00  +765:-5.80  +1306:50.00  +1785:49.90  +2261:49.90  +2806:49.90  +3286:49.90  +3766:49.90  +4301:49.90  +4785:49.90  +5266:49.90  +5866:49.90
+ 399044 ms     first move seen +765 ms, within 0.50 mV of 50 from +1306 ms, lowest value -5.80, highest 50.00 mV
+ 399046 ms  -- Same setpoint sent again : the output is expected to pass through OFF
+ 405048 ms  GEN_mV(104) 50 again : returned after 1040 ms | before=49.90 mV | writes=[MODE OFF(100), FC16@212[0,16968], MODE GEN_mV(104), RESET_POWEROFF] requests=21
+ 405051 ms     OWON : +395:49.90  +755:5.30  +1295:49.90  +1775:49.90  +2254:49.90  +2795:49.90  +3275:49.90  +3755:49.90  +4290:49.90  +4771:49.90  +5254:49.90  +5794:49.90
+ 405054 ms     first move seen +755 ms, within 0.50 mV of 50 from +1295 ms, lowest value 5.30, highest 49.90 mV
+ 405056 ms     lastSetpoint={"Description":"Voltage","Value":50,"Unit":"mV","Timestamp":"2026-12-18T21:19:33.138Z","error":false} deviceMode=GEN_mV(104)
+ 411059 ms  OFF : returned after 439 ms | before=49.90 mV | writes=[MODE OFF(100)] requests=8
+ 411062 ms     OWON : +260:49.90  +746:5.30  +1280:5.30  +1764:5.40  +2244:5.40  +2780:5.30  +3324:5.30  +3744:5.30  +4224:5.30  +4764:5.30  +5244:5.30  +5840:5.30
+ 411064 ms     first move seen +746 ms, within 0.20 mV of 0 from +never ms, lowest value 5.30, highest 49.90 mV
+ 411066 ms  ===== end of T9 voltage end to end =====
+# ---- Fifth run, same day : T10 with the OWON B41T+ in temperature (type K) on the MSC thermocouple output, copper leads (page reloaded) ----
+# With the output OFF the OWON input floats : 199.5 and 147 degC are not temperatures. The first OWON connection attempt was dropped, the retry worked.
+   2021 ms  ===== Pair =====
+   7346 ms  Pair=true serial=98778_0006 firmware=1.0.0.43 mode=GEN_mA_active(102) battery=3.62 userAgent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0
+   7346 ms  ===== end of Pair =====
+   8211 ms  ===== T7a pair OWON =====
+   8211 ms     console.info : Start called...
+   8212 ms     console.log : Current state:Not connected
+   8212 ms     console.log : State:Not connected
+   8212 ms     console.log :     Executing:btPairDevice
+   8212 ms     console.log : btPairDevice(true)
+   8212 ms  OWON state : Bluetooth device pairing...
+  10502 ms     console.info : Bluetooth device BDM connected.
+  10699 ms  OWON state : Device paired
+  11456 ms     console.log : Current state:Device paired
+  11456 ms     console.log : State:Device paired
+  11456 ms     console.log :     Executing:btSubscribe
+  11456 ms     console.log : Connecting to GATT Server on BDM...
+  11477 ms     console.log : > Found GATT server
+  11533 ms  OWON state : Bluetooth interfaces connecting...
+  12689 ms     console.warn : * GATT Server disconnected event, will try to reconnect *
+  12691 ms     console.warn : ** error while subscribing: GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`.
+  12794 ms  OWON state : Device paired
+  13147 ms     console.log : Current state:Device paired
+  13148 ms     console.log : State:Device paired
+  13149 ms     console.log :     Executing:btSubscribe
+  13149 ms     console.log : Connecting to GATT Server on BDM...
+  13150 ms     console.log : > Found GATT server
+  13215 ms  OWON state : Bluetooth interfaces connecting...
+  14879 ms     console.log : > Found Owon service
+  14880 ms     console.log : > Found notifications characteristic
+  14880 ms     console.info : > Bluetooth interfaces ready.
+  15081 ms  OWON state : Meter connected
+  15268 ms     console.log : << 22 f0 04 00 51 0c
+  15466 ms     console.info : Pairing completed, state : Idle
+  (state machine and notification lines until 18283 ms left out : the same notification 22 f0 04 00 51 0c every 0.5 s)
+  18497 ms  OWON Start=true, 7 samples in 3 s (one every 464 ms), last=31.53 (base unit), function 'Voltage (DC) - V'
+  18497 ms  The OWON sample period above is the resolution of every time measured in T7b and T8.
+  18498 ms  ===== end of T7a pair OWON =====
+  33357 ms  ===== T10 thermocouple K end to end =====
+  33807 ms  Execute(OFF(100)) 449 ms error=false | writes=[MODE OFF(100)] requests=2
+  33922 ms  MSC main flags = 0x5110 (they tell if the cold junction is automatic or manual)
+  36927 ms  OWON with the MSC output OFF : 199.5 degC. With copper leads this is the temperature of its own cold junction (room).
+  36927 ms  -- GEN_THERMO_K. The cold junction of the MSC is left as it is : a constant offset of a few degrees between the two meters is expected.
+  43932 ms  GEN_THERMO_K(106) 100 : returned after 944 ms | before=199.5 degC | writes=[MODE OFF(100), FC16@220[0,17096], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=21
+  43933 ms     OWON : +259:190.9  +738:95.3  +1219:100.5  +1758:100.5  +2238:100.5  +2719:100.5  +3258:100.5  +3740:100.5  +4218:100.5  +4758:100.5  +5238:100.5  +5718:100.5  +6258:100.5  +6738:100.5
+  43933 ms     first move seen +259 ms, within 3.00 degC of 100 from +1219 ms, lowest value 95.3, highest 190.9 degC
+  50936 ms  GEN_THERMO_K(106) 200 : returned after 928 ms | before=100.5 degC | writes=[MODE OFF(100), FC16@220[0,17224], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=22
+  50937 ms     OWON : +213:100.5  +753:-95.6  +1233:199.2  +1712:199.1  +2252:199.1  +2733:199.1  +3212:199.1  +3753:199.1  +4232:199.1  +4713:199.1  +5252:199.1  +5734:199.1  +6214:199.1  +6752:199.1
+  50937 ms     first move seen +753 ms, within 3.00 degC of 200 from +1233 ms, lowest value -95.6, highest 199.2 degC
+  57941 ms  GEN_THERMO_K(106) 300 : returned after 1163 ms | before=199.1 degC | writes=[MODE OFF(100), FC16@220[0,17302], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=23
+  57942 ms     OWON : +228:199.1  +709:148.1  +1248:-82.3  +1729:298.5  +2210:298.5  +2749:298.4  +3229:298.4  +3709:298.5  +4249:298.5  +4728:298.4  +5208:298.4  +5749:298.4  +6228:298.4  +6709:298.4
+  57943 ms     first move seen +709 ms, within 3.00 degC of 300 from +1729 ms, lowest value -82.3, highest 298.5 degC
+  64946 ms  GEN_THERMO_K(106) 200 : returned after 1233 ms | before=298.4 degC | writes=[MODE OFF(100), FC16@220[0,17224], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=21
+  64947 ms     OWON : +242:298.4  +723:127.6  +1203:199.1  +1744:199.1  +2223:199.1  +2702:199.1  +3242:199.1  +3722:199.1  +4202:199.1  +4743:199.1  +5222:199.1  +5703:199.1  +6242:199.1  +6723:199.1
+  64948 ms     first move seen +723 ms, within 3.00 degC of 200 from +1203 ms, lowest value 127.6, highest 298.4 degC
+  71952 ms  GEN_THERMO_K(106) 100 : returned after 934 ms | before=199.1 degC | writes=[MODE OFF(100), FC16@220[0,17096], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=24
+  71953 ms     OWON : +199:199.1  +677:147.1  +1277:100.4  +1697:100.4  +2177:100.4  +2718:100.4  +3197:100.4  +3677:100.4  +4217:100.4  +4697:100.4  +5177:100.4  +5717:100.4  +6199:100.4  +6678:100.4
+  71954 ms     first move seen +677 ms, within 3.00 degC of 100 from +1277 ms, lowest value 100.4, highest 199.1 degC
+  78956 ms  GEN_THERMO_K(106) 0 : returned after 906 ms | before=100.4 degC | writes=[MODE OFF(100), FC16@220[0,0], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=23
+  78957 ms     OWON : +211:100.4  +691:41.8  +1171:0.5  +1712:0.5  +2193:0.5  +2671:0.5  +3211:0.5  +3691:0.5  +4171:0.5  +4711:0.5  +5191:0.5  +5671:0.5  +6212:0.5  +6692:0.5
+  78958 ms     first move seen +691 ms, within 3.00 degC of 0 from +1171 ms, lowest value 0.5, highest 100.4 degC
+  85961 ms  GEN_THERMO_K(106) 50 : returned after 1132 ms | before=0.5 degC | writes=[MODE OFF(100), FC16@220[0,16968], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=19
+  85962 ms     OWON : +168:0.5  +708:147.9  +1187:49.9  +1668:49.8  +2208:49.8  +2688:49.9  +3168:49.9  +3707:49.9  +4189:49.9  +4667:49.9  +5207:49.9  +5688:49.9  +6168:49.9  +6707:49.9
+  85963 ms     first move seen +708 ms, within 3.00 degC of 50 from +1187 ms, lowest value 0.5, highest 147.9 degC
+  92967 ms  GEN_THERMO_K(106) 100 : returned after 839 ms | before=49.9 degC | writes=[MODE OFF(100), FC16@220[0,17096], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=22
+  92968 ms     OWON : +183:49.9  +663:144.4  +1202:100.5  +1682:100.5  +2163:100.5  +2703:100.5  +3184:100.5  +3663:100.5  +4203:100.5  +4682:100.5  +5163:100.5  +5703:100.5  +6183:100.5  +6662:100.5
+  92969 ms     first move seen +663 ms, within 3.00 degC of 100 from +1202 ms, lowest value 49.9, highest 144.4 degC
+  92970 ms  -- Same setpoint sent again : the output is expected to pass through OFF
+  99971 ms  GEN_THERMO_K(106) 100 again : returned after 811 ms | before=100.5 degC | writes=[MODE OFF(100), FC16@220[0,17096], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=22
+  99972 ms     OWON : +195:100.5  +675:143.1  +1156:100.4  +1696:100.5  +2176:100.5  +2715:100.5  +3196:100.5  +3676:100.5  +4156:100.5  +4696:100.5  +5175:100.5  +5655:100.5  +6197:100.5  +6676:100.5
+  99973 ms     first move seen +675 ms, within 3.00 degC of 100 from +1156 ms, lowest value 100.4, highest 143.1 degC
+  99974 ms     lastSetpoint={"Description":"Temperature","Value":100,"Unit":"°C","Timestamp":"2026-12-18T21:21:50.772Z","error":false} deviceMode=GEN_THERMO_K(106)
+ 106976 ms  OFF : returned after 942 ms | before=100.5 degC | writes=[MODE OFF(100)] requests=13
+ 106977 ms     OWON : +151:100.5  +691:100.5  +1171:144.8  +1651:144.5  +2191:145.3  +2671:147.0  +3151:146.8  +3691:146.9  +4171:146.9  +4651:146.9  +5192:146.9  +5671:146.6  +6151:146.6  +6692:146.7
+ 106978 ms     no target for this step, range seen : min=100.5 max=147.0 degC
+ 106979 ms  ===== end of T10 thermocouple K end to end =====
+# ---- Sixth run, same day : T4 again, with the 400 ms wait after CLEAR_STATS. Step B now returns the cleared minimum and maximum. ----
+   3406 ms  ===== Pair =====
+  29416 ms  Pair=true serial=98778_0006 firmware=1.0.0.43 mode=OFF(100) battery=3.65 userAgent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0
+  29418 ms  ===== end of Pair =====
+  33490 ms  ===== T4 statistics cleared without the pause =====
+  38986 ms  Execute(V(3)) 2476 ms error=false | writes=[MODE OFF(100), MODE V(3), CLEAR_STATS, RESET_POWEROFF] requests=9
+  38987 ms  -- Building a min/max spread
+  38988 ms     ---- cue shown at +0 ms : >>> TOUCH the voltage source with the leads
+  39073 ms     +   85 ms  min=0.0082 max=0.0102 V=0.0099
+  39391 ms     +  403 ms  min=0.0082 max=0.0102 V=0.0102
+  39800 ms     +  813 ms  min=0.0082 max=0.0245 V=0.0245
+  40271 ms     + 1283 ms  min=0.0082 max=0.1998 V=0.1998
+  40669 ms     + 1681 ms  min=0.0082 max=1.2996 V=1.2996
+  43078 ms     ---- cue shown at +4090 ms : >>> REMOVE the leads from the source, then SHORT them together
+  44643 ms     + 5655 ms  min=0.0082 max=1.2996 V=0.8791
+  45096 ms     + 6108 ms  min=0.0082 max=1.2996 V=0.0152
+  45581 ms     + 6594 ms  min=0.0022 max=1.2996 V=0.0022
+  46042 ms     + 7054 ms  min=0.0022 max=1.2996 V=0.0655
+  46438 ms     + 7450 ms  min=0.0022 max=1.2996 V=0.0022
+  48067 ms     87 samples in 9000 ms (103 ms each), 10 changes
+  48067 ms  -- A: clear statistics sent raw, no mode change, no pause : how fast do min and max follow ?
+  48156 ms     before : min=0.0022 max=1.2996 V=0.0022
+  48245 ms     CLEAR_STATS written
+  48336 ms     +   90 ms  min=0.0022 max=1.2996 V=0.0022
+  48508 ms     +  262 ms  min=0.0022 max=0.0022 V=0.0022
+  49506 ms     + 1260 ms  min=0.0019 max=0.0022 V=0.0019
+  49963 ms     + 1717 ms  min=0.0019 max=0.0022 V=0.0022
+  50871 ms     26 samples in 2500 ms (96 ms each), 4 changes
+  50872 ms  -- B: same thing through the library, kept-mode path. lastMeasure must not show the old min/max
+  59001 ms     before : min=-0.0166 max=1.2996 V=0.0022
+  60129 ms  SimpleExecute(V(3)) 1128 ms success=true value=0 V secondary=undefined | deviceMode=V(3) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+  60130 ms          lastMeasure={"Description":"Voltage","Value":0,"Unit":"V","Minimum":0,"Maximum":0,"Timestamp":"2026-12-18T21:29:28.214Z","error":false}
+  60253 ms     +  122 ms  min=0.0019 max=0.0022 V=0.0022
+  61669 ms     15 samples in 1500 ms (100 ms each), 1 changes
+  62290 ms  Execute(OFF(100)) 620 ms error=false | writes=[MODE OFF(100)] requests=4
+  62290 ms  ===== end of T4 statistics cleared without the pause =====
+
+# ---------------------------------------------------------------------------------------------
+# Run 7 : T10 again (thermocouple K end to end), page version "2026-12-18 f", bundle with the
+# 0.4 s wait after the statistics clear. Raw traces of this run : 2026-12-18-fw1.0.0.43-raw-traces-T10.json
+# The console lines of the OWON pairing are condensed. Pairing : MSC 7.8 s, OWON 5.6 s, no GATT retry.
+# In the raw traces the mode register (100) answers 38 (RESERVED) at times while GEN_THERMO_K is active.
+# ---------------------------------------------------------------------------------------------
+   2013 ms  ===== Pair =====
+   9792 ms  Page version 2026-12-18 f (T11, raw traces)
+   9793 ms  Pair=true serial=98778_0006 firmware=1.0.0.43 mode=OFF(100) battery=3.65 userAgent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0
+   9793 ms  ===== end of Pair =====
+  14199 ms  ===== T7a pair OWON =====
+  14201 ms  OWON state : Bluetooth device pairing...
+  16254 ms  OWON state : Device paired
+  17263 ms  OWON state : Bluetooth interfaces connecting...
+  19537 ms  OWON state : Meter connected
+  19847 ms     console.info : Pairing completed, state : Idle
+  22956 ms  OWON Start=true, 7 samples in 3 s (one every 466 ms), last=141.4 (base unit), function 'Temperature - °C'
+  22957 ms  The OWON sample period above is the resolution of every time measured in T7b and T8.
+  22958 ms  ===== end of T7a pair OWON =====
+  24625 ms  ===== T10 thermocouple K end to end =====
+  25076 ms  Execute(OFF(100)) 450 ms error=false | writes=[MODE OFF(100)] requests=2
+  25230 ms  MSC main flags = 0x5110 (they tell if the cold junction is automatic or manual)
+  28235 ms  OWON with the MSC output OFF : 141.2 degC. The output is not driven when OFF : this value is not a temperature.
+  28236 ms  -- GEN_THERMO_K. The cold junction of the MSC is left as it is : a constant offset of a few degrees between the two meters is expected.
+  35237 ms  GEN_THERMO_K(106) 100 : returned after 1149 ms | before=141.2 degC | writes=[MODE OFF(100), FC16@220[0,17096], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=20
+  35238 ms     OWON : +39:141.2  +519:141.2  +1058:99.7  +1539:99.6  +2019:99.6  +2559:99.5  +3039:99.5  +3519:99.5  +4059:99.5  +4539:99.5  +5019:99.5  +5559:99.5  +6039:99.5  +6519:99.5
+  35238 ms     first move seen +1058 ms, within 3.00 degC of 100 from +1058 ms, lowest value 99.5, highest 141.2 degC
+  42241 ms  GEN_THERMO_K(106) 200 : returned after 1067 ms | before=99.5 degC | writes=[MODE OFF(100), FC16@220[0,17224], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=15
+  42242 ms     OWON : +57:99.5  +537:127.9  +1016:180.3  +1557:198.1  +2036:198.1  +2516:198.1  +3057:198.1  +3537:198.2  +4017:198.2  +4557:198.2  +5038:198.2  +5517:198.2  +6057:198.2  +6537:198.2
+  42242 ms     first move seen +537 ms, within 3.00 degC of 200 from +1557 ms, lowest value 99.5, highest 198.2 degC
+  49246 ms  GEN_THERMO_K(106) 300 : returned after 1133 ms | before=198.2 degC | writes=[MODE OFF(100), FC16@220[0,17302], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=16
+  49247 ms     OWON : +13:198.2  +553:137.5  +1033:297.4  +1513:297.5  +2053:297.5  +2533:297.5  +3012:297.5  +3554:297.5  +4034:297.5  +4513:297.5  +5053:297.5  +5533:297.5  +6012:297.5  +6553:297.4
+  49247 ms     first move seen +553 ms, within 3.00 degC of 300 from +1033 ms, lowest value 137.5, highest 297.5 degC
+  56251 ms  GEN_THERMO_K(106) 200 : returned after 802 ms | before=297.4 degC | writes=[MODE OFF(100), FC16@220[0,17224], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=15
+  56252 ms     OWON : +27:297.4  +508:122.4  +1048:198.1  +1527:198.1  +2009:198.1  +2548:198.1  +3027:198.1  +3507:198.1  +4048:198.1  +4527:198.1  +5007:198.1  +5548:198.1  +6027:198.1  +6507:198.1
+  56252 ms     first move seen +508 ms, within 3.00 degC of 200 from +1048 ms, lowest value 122.4, highest 297.4 degC
+  63255 ms  GEN_THERMO_K(106) 100 : returned after 1033 ms | before=198.1 degC | writes=[MODE OFF(100), FC16@220[0,17096], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=22
+  63256 ms     OWON : +43:198.1  +522:136.0  +1002:99.4  +1542:99.5  +2022:99.5  +2503:99.4  +3043:99.4  +3522:99.5  +4002:99.5  +4542:99.5  +5023:99.5  +5503:99.5  +6042:99.5  +6523:99.5  +7002:99.5
+  63257 ms     first move seen +522 ms, within 3.00 degC of 100 from +1002 ms, lowest value 99.4, highest 198.1 degC
+  70261 ms  GEN_THERMO_K(106) 0 : returned after 1157 ms | before=99.5 degC | writes=[MODE OFF(100), FC16@220[0,0], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=21
+  70262 ms     OWON : +538:118.4  +1017:-265.8  +1498:-0.4  +2038:-0.4  +2518:-0.4  +2998:-0.4  +3538:-0.4  +4018:-0.4  +4498:-0.4  +5038:-0.4  +5518:-0.4  +5998:-0.4  +6538:-0.4
+  70263 ms     first move seen +538 ms, within 3.00 degC of 0 from +1498 ms, lowest value -265.8, highest 118.4 degC
+  77265 ms  GEN_THERMO_K(106) 50 : returned after 1282 ms | before=-0.4 degC | writes=[MODE OFF(100), FC16@220[0,16968], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=18
+  77266 ms     OWON : +11:-0.4  +492:-0.5  +1032:510.9  +1512:48.8  +1991:48.8  +2532:48.8  +3012:48.8  +3492:48.8  +4032:48.8  +4511:48.8  +4991:48.8  +5532:48.8  +6012:48.8  +6492:48.8
+  77267 ms     first move seen +1032 ms, within 3.00 degC of 50 from +1512 ms, lowest value -0.5, highest 510.9 degC
+  84270 ms  GEN_THERMO_K(106) 100 : returned after 1738 ms | before=48.8 degC | writes=[MODE OFF(100), FC16@220[0,17096], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=21
+  84272 ms     OWON : +27:48.8  +508:48.8  +987:130.1  +1528:93.4  +2008:99.4  +2488:99.4  +3028:99.4  +3507:99.4  +3987:99.4  +4528:99.4  +5008:99.4  +5488:99.4  +6028:99.4  +6507:99.4  +6987:99.4
+  84273 ms     first move seen +987 ms, within 3.00 degC of 100 from +2008 ms, lowest value 48.8, highest 130.1 degC
+  84274 ms  -- Same setpoint sent again : the output is expected to pass through OFF
+  91276 ms  GEN_THERMO_K(106) 100 again : returned after 940 ms | before=99.4 degC | writes=[MODE OFF(100), FC16@220[0,17096], MODE GEN_THERMO_K(106), RESET_POWEROFF] requests=16
+  91277 ms     OWON : +521:90.7  +1001:75.4  +1481:99.4  +2021:99.4  +2500:99.4  +2981:99.4  +3521:99.4  +4001:99.4  +4481:99.4  +5020:99.4  +5501:99.4  +5981:99.4  +6521:99.4  +7001:99.4
+  91278 ms     first move seen +521 ms, within 3.00 degC of 100 from +1481 ms, lowest value 75.4, highest 99.4 degC
+  91279 ms     lastSetpoint={"Description":"Temperature","Value":100,"Unit":"°C","Timestamp":"2026-12-18T21:39:31.874Z","error":false} deviceMode=GEN_THERMO_K(106)
+  98281 ms  OFF : returned after 826 ms | before=99.4 degC | writes=[MODE OFF(100)] requests=11
+  98282 ms     OWON : +476:99.4  +1015:139.9  +1496:140.5  +1976:140.5  +2516:142.7  +2996:142.7  +3476:143.0  +4016:142.6  +4497:142.7  +4976:142.7  +5516:142.7  +5996:142.7  +6476:142.6  +6956:142.6
+  98283 ms     no target for this step, range seen : min=99.4 max=143.0 degC
+  98284 ms  ===== end of T10 thermocouple K end to end =====
+
+# ---------------------------------------------------------------------------------------------
+# Run 8 : T11 (kept mode for the other measurements, nothing connected) and T12 (meter switched off
+# and on again), page version "2026-12-18 g". Raw traces : 2026-12-18-fw1.0.0.43-raw-traces-T11-T12.json
+# The lastMeasure lines are left out, except for PT100_2W where the error flag changes.
+# T12 part 2 tested nothing : the meter was not lost during the command (page reworked after this run).
+# ---------------------------------------------------------------------------------------------
+   6358 ms  ===== Pair =====
+  10695 ms  Page version 2026-12-18 g (T12 power cycle)
+  10696 ms  Pair=true serial=98778_0006 firmware=1.0.0.43 mode=OFF(100) battery=3.65 userAgent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0
+  10697 ms  ===== end of Pair =====
+  29146 ms  ===== T11 kept mode for the other measurements =====
+  29147 ms  -- mV(4) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  29522 ms  Execute(OFF(100)) 374 ms error=false | writes=[MODE OFF(100)] requests=2
+  31820 ms  SimpleExecute(mV(4)) 2298 ms success=true value=-7.35 mV secondary=undefined | deviceMode=mV(4) | writes=[MODE OFF(100), MODE mV(4), CLEAR_STATS, RESET_POWEROFF] requests=7
+  32884 ms  SimpleExecute(mV(4)) 1062 ms success=true value=-7.35 mV secondary=undefined | deviceMode=mV(4) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+  33846 ms  SimpleExecute(mV(4)) 962 ms success=true value=-7.35 mV secondary=undefined | deviceMode=mV(4) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+  33847 ms  -- mA_passive(1) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  34202 ms  Execute(OFF(100)) 355 ms error=false | writes=[MODE OFF(100)] requests=2
+  36506 ms  SimpleExecute(mA_passive(1)) 2304 ms success=true value=0 mA secondary=undefined | deviceMode=mA_passive(1) | writes=[MODE OFF(100), MODE mA_passive(1), CLEAR_STATS, RESET_POWEROFF] requests=7
+  37497 ms  SimpleExecute(mA_passive(1)) 989 ms success=true value=0 mA secondary=undefined | deviceMode=mA_passive(1) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+  38687 ms  SimpleExecute(mA_passive(1)) 1189 ms success=true value=0 mA secondary=undefined | deviceMode=mA_passive(1) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=8
+  38688 ms  -- mA_active(2) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  39029 ms  Execute(OFF(100)) 340 ms error=false | writes=[MODE OFF(100)] requests=2
+  41252 ms  SimpleExecute(mA_active(2)) 2222 ms success=true value=0 mA secondary=undefined | deviceMode=mA_active(2) | writes=[MODE OFF(100), MODE mA_active(2), CLEAR_STATS, RESET_POWEROFF] requests=7
+  42311 ms  SimpleExecute(mA_active(2)) 1058 ms success=true value=0 mA secondary=undefined | deviceMode=mA_active(2) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+  43334 ms  SimpleExecute(mA_active(2)) 1022 ms success=true value=0 mA secondary=undefined | deviceMode=mA_active(2) | writes=[CLEAR_STATS, RESET_POWEROFF] requests=6
+  43335 ms  -- THERMO_K(6) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  43690 ms  Execute(OFF(100)) 355 ms error=false | writes=[MODE OFF(100)] requests=2
+  44423 ms  SimpleExecute(THERMO_K(6)) 732 ms success=true value=-395.45 °C secondary=undefined | deviceMode=THERMO_K(6) | writes=[MODE OFF(100), MODE THERMO_K(6), RESET_POWEROFF] requests=6
+  44872 ms  SimpleExecute(THERMO_K(6)) 448 ms success=true value=-397.03 °C secondary=undefined | deviceMode=THERMO_K(6) | writes=[RESET_POWEROFF] requests=5
+  45335 ms  SimpleExecute(THERMO_K(6)) 462 ms success=true value=-397.56 °C secondary=undefined | deviceMode=THERMO_K(6) | writes=[RESET_POWEROFF] requests=5
+  45337 ms  -- PT100_2W(14) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  45709 ms  Execute(OFF(100)) 371 ms error=false | writes=[MODE OFF(100)] requests=2
+  46693 ms  SimpleExecute(PT100_2W(14)) 983 ms success=true value=877.7 °C secondary=398.6 | deviceMode=PT100_2W(14) | writes=[MODE OFF(100), MODE PT100_2W(14), RESET_POWEROFF] requests=8
+  46694 ms          lastMeasure={"Description":"Temperature","Value":877.7,"Unit":"°C","SecondaryDescription":"Resistance","SecondaryValue":398.6,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T21:46:14.916Z","error":false}
+  47151 ms  SimpleExecute(PT100_2W(14)) 457 ms success=true value=877.7 °C secondary=398.6 | deviceMode=PT100_2W(14) | writes=[RESET_POWEROFF] requests=5
+  47152 ms          lastMeasure={"Description":"Temperature","Value":877.7,"Unit":"°C","SecondaryDescription":"Resistance","SecondaryValue":398.6,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T21:46:15.612Z","error":true}
+  47739 ms  SimpleExecute(PT100_2W(14)) 587 ms success=true value=877.7 °C secondary=398.6 | deviceMode=PT100_2W(14) | writes=[RESET_POWEROFF] requests=5
+  47740 ms          lastMeasure={"Description":"Temperature","Value":877.7,"Unit":"°C","SecondaryDescription":"Resistance","SecondaryValue":398.6,"SecondaryUnit":"Ohms","Timestamp":"2026-12-18T21:46:16.116Z","error":true}
+  47741 ms  -- PT100_4W(16) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  48097 ms  Execute(OFF(100)) 356 ms error=false | writes=[MODE OFF(100)] requests=2
+  48902 ms  SimpleExecute(PT100_4W(16)) 804 ms success=true value=877.9 °C secondary=398.6 | deviceMode=PT100_4W(16) | writes=[MODE OFF(100), MODE PT100_4W(16), RESET_POWEROFF] requests=6
+  49500 ms  SimpleExecute(PT100_4W(16)) 597 ms success=true value=877.9 °C secondary=398.6 | deviceMode=PT100_4W(16) | writes=[RESET_POWEROFF] requests=5
+  49993 ms  SimpleExecute(PT100_4W(16)) 492 ms success=true value=877.9 °C secondary=398.6 | deviceMode=PT100_4W(16) | writes=[RESET_POWEROFF] requests=5
+  49996 ms  -- Cu50_2W(23) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  50379 ms  Execute(OFF(100)) 382 ms error=false | writes=[MODE OFF(100)] requests=2
+  51107 ms  SimpleExecute(Cu50_2W(23)) 727 ms success=true value=697.3 °C secondary=199.2 | deviceMode=Cu50_2W(23) | writes=[MODE OFF(100), MODE Cu50_2W(23), RESET_POWEROFF] requests=6
+  51702 ms  SimpleExecute(Cu50_2W(23)) 593 ms success=true value=697.3 °C secondary=199.2 | deviceMode=Cu50_2W(23) | writes=[RESET_POWEROFF] requests=5
+  52465 ms  SimpleExecute(Cu50_2W(23)) 761 ms success=true value=697.3 °C secondary=199.2 | deviceMode=Cu50_2W(23) | writes=[RESET_POWEROFF] requests=7
+  52467 ms  -- LoadCell(35) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  52822 ms  Execute(OFF(100)) 354 ms error=false | writes=[MODE OFF(100)] requests=2
+  53537 ms  SimpleExecute(LoadCell(35)) 714 ms success=true value=5.508 mV/V secondary=undefined | deviceMode=LoadCell(35) | writes=[MODE OFF(100), MODE LoadCell(35), RESET_POWEROFF] requests=6
+  54126 ms  SimpleExecute(LoadCell(35)) 587 ms success=true value=5.508 mV/V secondary=undefined | deviceMode=LoadCell(35) | writes=[RESET_POWEROFF] requests=5
+  54620 ms  SimpleExecute(LoadCell(35)) 492 ms success=true value=5.508 mV/V secondary=undefined | deviceMode=LoadCell(35) | writes=[RESET_POWEROFF] requests=5
+  54622 ms  -- Frequency(36) : a mode change, then two repeats which must write no MODE and keep a valid reading
+  54976 ms  Execute(OFF(100)) 353 ms error=false | writes=[MODE OFF(100)] requests=2
+  55673 ms  SimpleExecute(Frequency(36)) 696 ms success=true value=0.2 Hz secondary=undefined | deviceMode=Frequency(36) | writes=[MODE OFF(100), MODE Frequency(36), RESET_POWEROFF] requests=6
+  56260 ms  SimpleExecute(Frequency(36)) 584 ms success=true value=0.2 Hz secondary=undefined | deviceMode=Frequency(36) | writes=[RESET_POWEROFF] requests=5
+  56710 ms  SimpleExecute(Frequency(36)) 449 ms success=true value=0.2 Hz secondary=undefined | deviceMode=Frequency(36) | writes=[RESET_POWEROFF] requests=5
+  57067 ms  Execute(OFF(100)) 354 ms error=false | writes=[MODE OFF(100)] requests=2
+  57068 ms  T11 : all sequences as expected. Compare the three readings of each mode by eye.
+  57069 ms  ===== end of T11 kept mode for the other measurements =====
+  60478 ms  ===== T12 meter switched off and on again =====
+  60953 ms  Execute(OFF(100)) 474 ms error=false | writes=[MODE OFF(100)] requests=2
+  60954 ms  -- Part 1 : command sent while the meter is off. It must wait, then complete after the meter is back.
+  67996 ms     loss of the meter seen after 7041 ms, state=Device paired
+  67997 ms     Execute(V(3)) sent, state=Device paired
+  68796 ms     +799 ms  state 'Device paired' -> 'Bluetooth interfaces connecting...', 0 requests meanwhile
+  76516 ms     +8519 ms  state 'Bluetooth interfaces connecting...' -> 'Device paired', 0 requests meanwhile
+  77242 ms     +9245 ms  state 'Device paired' -> 'Bluetooth interfaces connecting...', 0 requests meanwhile
+  78001 ms     after 10 s without meter : state=Bluetooth interfaces connecting... requests=0 command pending=true
+  83656 ms     +15659 ms  state 'Bluetooth interfaces connecting...' -> 'Reading meter state...', 1 requests meanwhile
+  84565 ms     +16567 ms  state 'Reading meter state...' -> 'Busy', 5 requests meanwhile
+  87008 ms     +19011 ms  state 'Busy' -> 'Idle', 6 requests meanwhile
+  87116 ms     completed after 19118 ms error=false deviceMode=V(3) | writes=[MODE OFF(100), MODE V(3), CLEAR_STATS, RESET_POWEROFF] requests=12
+  89129 ms  -- Part 2 : meter switched off DURING a command (a mode change lasts about 2.5 s).
+  89834 ms  Execute(OFF(100)) 703 ms error=false | writes=[MODE OFF(100)] requests=3
+  94875 ms     Execute(V(3)) sent, state=Busy
+  97719 ms     +2844 ms  state 'Busy' -> 'Idle', 9 requests meanwhile
+  97841 ms     completed after 2966 ms error=false deviceMode=V(3) | writes=[MODE OFF(100), MODE V(3), CLEAR_STATS, RESET_POWEROFF] requests=9
+ 100660 ms  Execute(OFF(100)) 807 ms error=false | writes=[MODE OFF(100)] requests=2
+ 100662 ms  T12 : both commands completed after the meter came back.
+ 100663 ms  ===== end of T12 meter switched off and on again =====

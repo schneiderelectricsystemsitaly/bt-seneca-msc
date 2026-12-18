@@ -27,6 +27,10 @@ function isMeasurement(ctype) {
 function isSetting(ctype) {
 	return (ctype == CommandType.OFF || ctype > CommandType.SETTING_RESERVED);
 }
+// Settings kept by the library : nothing is written to the meter for them
+function isLibrarySetting(ctype) {
+	return (ctype == CommandType.SET_ContinuityThreshold);
+}
 function isValid(ctype) {
 	return (isMeasurement(ctype) || isGeneration(ctype) || isSetting(ctype));
 }
@@ -74,4 +78,4 @@ function hex2buf(input) {
 	return view.buffer;
 }
 
-module.exports = { sleep, waitFor, waitForTimeout, isGeneration, isMeasurement, isSetting, isValid, Parse, buf2hex, hex2buf };
+module.exports = { sleep, waitFor, waitForTimeout, isGeneration, isMeasurement, isSetting, isLibrarySetting, isValid, Parse, buf2hex, hex2buf };

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MSC hardware checks - faster-commands</title>
+<style>
+	body { font-family: system-ui, sans-serif; margin: 1rem; max-width: 1100px; }
+	button { margin: 0.2rem 0.2rem 0.2rem 0; padding: 0.4rem 0.7rem; }
+	#prompt { font-size: 1.6rem; font-weight: bold; padding: 0.8rem; margin: 0.6rem 0; background: #ffe9a8; min-height: 2.2rem; }
+	#log { width: 100%; height: 55vh; font-family: Consolas, monospace; font-size: 12px; white-space: pre; }
+	small { color: #555; }
+</style>
+</head>
+<body>
+<h2>MSC hardware checks for the <code>faster-commands</code> branch</h2>
+<p><small>Page version : <b id="version">?</b>. If this is not the version announced, reload with Ctrl+F5.</small></p>
+<p><small>Run the steps in order. Each one writes to the log below; send the whole log back when done.
+T1 needs nothing connected. T2 and T3 need the two leads you use for continuity. T4 needs any voltage source (a battery is fine). T6 is optional.
+T7b needs the OWON B41T+ in mA DC, in series with the MSC current output (MSC sources the loop, mA active).
+T8 needs the OWON in Hz, across the MSC pulse/frequency output.
+T9 needs the OWON in DC V (auto range), across the MSC voltage output.
+T10 needs the OWON in temperature (&deg;C, type K input), on the MSC thermocouple output with plain copper leads, both meters at room temperature.</small></p>
+<div>
+	<button id="pair">0. Pair</button>
+	<button id="t1">T1. API timing and packets</button>
+	<button id="t2">T2. Continuity step response (mode kept)</button>
+	<button id="t3">T3. First reading after a mode write</button>
+	<button id="t4">T4. Statistics cleared without the pause (V)</button>
+	<button id="t5">T5. Mode changed outside the library</button>
+	<button id="t6">T6. Pulse count on a repeated command (optional)</button>
+	<button id="t11">T11. Kept mode for the other measurements (nothing connected)</button>
+	<button id="t12">T12. Meter switched off and on again (follow the prompts)</button>
+	<button id="pairOwon">T7a. Pair OWON B41T+</button>
+	<button id="t7">T7b. Generation end to end (MSC mA out, OWON in mA DC)</button>
+	<button id="t8">T8. Frequency and pulses end to end (MSC out, OWON in Hz)</button>
+	<button id="t9">T9. Voltage end to end (MSC V and mV out, OWON in DC V)</button>
+	<button id="t10">T10. Thermocouple K end to end (MSC out, OWON in &deg;C)</button>
+	<button id="stop">Stop</button>
+	<button id="copy">Copy log</button>
+	<button id="copyTraces">Copy raw traces (JSON)</button>
+</div>
+<div id="prompt">Click "0. Pair" first.</div>
+<textarea id="log" readonly></textarea>
+
+<script>
+// The scripts are loaded with a new address each time, so that the browser never uses an old copy.
+// async = false : they run in this order.
+const PAGE_VERSION = "2026-12-18 i (scripts in main.js)";
+document.getElementById("version").textContent = PAGE_VERSION;
+for (const file of ["bundle.js", "bt-owon-bt.js", "main.js"]) {
+	const script = document.createElement("script");
+	script.src = file + "?" + Date.now();
+	script.async = false;
+	script.onerror = () => {
+		document.getElementById("log").value += "!! " + file + " is missing, see hwtest/README.md\n";
+	};
+	document.body.appendChild(script);
+}
+</script>
+</body>
+</html>

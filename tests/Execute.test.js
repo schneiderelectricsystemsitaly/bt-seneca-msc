@@ -45,9 +45,6 @@ describe("Executing commands with simulated device", () => {
 			var comm = MSC.Command.CreateTwoSP(MSC.CommandType[ctype], 5.0, 1.2);
 			if (comm.isGeneration() || comm.isMeasurement())
 			{
-				if (comm.type == MSC.CommandType.GEN_Frequency)
-					continue; // Missing trace
-
 				let result = JSON.parse(await MSC.ExecuteJSON(JSON.stringify(comm)));
 
 				expect(result).toHaveProperty("error");
@@ -71,9 +68,6 @@ describe("Executing commands with simulated device", () => {
 
 			if (comm.isGeneration() || comm.isMeasurement())
 			{
-				if (comm.type == MSC.CommandType.GEN_Frequency)
-					continue; // Missing trace
-
 				let result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
 				expect(result).not.toBeNull();
 				expect(result).toHaveProperty("success");
