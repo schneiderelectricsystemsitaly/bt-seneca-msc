@@ -38,6 +38,8 @@ Source files are CommonJS modules at the repository root (there is no `src/`, de
 
 `bluetooth.stateMachine()` reschedules itself every 750 ms (20 ms in simulation) until the state is `STOPPED`. The exception is a connection step that succeeds (pairing, subscription, meter init, listed in `CONNECTION_STEPS`): the next step runs right away, so a connection does not cost one period per step. Failed steps keep the period between retries. States are the display strings in `constants.State`. In `IDLE` each tick either runs the pending command or calls `refresh()` (mode, then measures or setpoints, battery and main flags every 10th refresh). Errors fall back to an earlier state (`DEVICE_PAIRED` or `METER_INIT`) so the loop reconnects and retries on its own; a GATT disconnect event does the same.
 
+A command does not wait for the polling period: the API calls `bluetooth.wakeForCommand()` when it sets one, which ends the pause of an `IDLE` machine (`pause()` / `endPause`), and a command set while an action was running is run right after it (`nextIsCommand`). Only `IDLE` is woken: the other states keep their period, which paces the connection retries.
+
 The loop awaits each action, so nothing inside an action may wait without a limit. `SendAndResponse` gives up after `RESPONSE_TIMEOUT_MS` (5 s) with a `ModbusError`; it also reassembles answers split over several notifications and ignores a complete answer that belongs to another request.
 
 There is **no command queue**: `btState.command` is a single slot. `Execute` waits up to 30 s for the slot to clear, then waits for `command.pending` to become false. `SimpleExecute` fails immediately if not paired or if another command is pending, and times out after 5 s.
@@ -50,10 +52,12 @@ The library has users (including Blazor applications through the `*JSON` functio
 
 ### Command execution order (`processCommand`)
 
-1. Always write mode OFF first, so setpoints are never changed during active generation.
+1. Write mode OFF first, so setpoints are never changed during active generation. Two commands skip this and leave the meter as it is: a library setting (`utils.isLibrarySetting`, only `SET_ContinuityThreshold`), which sends nothing, and a measurement command for the mode the meter is already in ("kept mode"). `isInMeasurementMode()` reads the mode again from the meter before deciding. Generation commands always go through OFF, also for an unchanged setpoint.
 2. Write setpoints for generation and setting commands.
-3. Write the new mode (skipped for settings and OFF). `changeMode` then sleeps 1 s and sends a follow-up for some modes: clear statistics for V/mV/mA/PulseTrain measurement, start command for `GEN_PulseTrain` / `GEN_Frequency`. It ends by resetting the device's auto power-off.
+3. Write the new mode (skipped for settings and OFF). `changeMode` sends a follow-up for some modes: for V/mV/mA/PulseTrain measurement (`STATISTICS_MODES`) it sleeps 1 s then clears the statistics, for `GEN_PulseTrain` / `GEN_Frequency` it sends the start command. It ends by resetting the device's auto power-off. In kept mode `keepMode` replaces it: no mode write and no 1 s pause, only the statistics clear and the power-off reset.
 4. `refresh()` so that `GetState()` is valid as soon as the command completes.
+
+Both waits come from measurements on a real meter (firmware 1.0.0.43) and must not be shortened without one. The 1 s pause covers wrong values reported after a mode write (−224 V for 0.8 s when entering V). `clearStatistics()` waits `STATISTICS_CLEAR_DELAY_MS` (400 ms) because the meter applies CMD register commands in its main loop, 250 to 360 ms after it has answered; without it the next read still holds the old minimum and maximum. Measured timings are in the README (Performance) and in `docs/msc-timing-for-se-hw-fat.md`.
 
 ### CommandType ranges
 
@@ -71,7 +75,7 @@ Touch every `switch` on the mode in `senecaModbus.js` (`makeMeasureRequest`/`par
 
 - A few answers are forged (current mode echoes the last command's type; default FC3/FC16 answers), with `$$$$` replaced by a computed CRC.
 - Otherwise the request hex string is looked up in `modbusTestData.testTraces` — real captured request/answer pairs. If several match, one is picked at random. Matching is on the exact request bytes, so changing how a packet is built can silently stop matching and fall back to the default answer.
-- `GEN_Frequency` is skipped in the tests because no trace was captured for it.
+- `GEN_Frequency` has no trace of its own: its writes get the default FC16 answer, and its setpoint read uses the tick traces captured for pulse trains.
 
 `tests/meterApi.test.js` runs without simulation (API shape, and failure paths when no Bluetooth is available); `tests/fakeBluetooth.test.js` and `tests/Execute.test.js` run with it. `btState` is a module singleton, so tests within a file share connection state and depend on order.
 
@@ -80,6 +84,7 @@ Timing behaviour is tested without the simulation flag:
 - `tests/responseTiming.test.js` calls `SendAndResponse` under Jest fake timers, with answers that are late, missing, fragmented or foreign.
 - `tests/slowDevice.test.js` installs `tests/fakeDevice.js` as `navigator.bluetooth` and runs the real pairing and state machine against it. The fake device controls answer delays, fragmentation and silence, remembers the meter mode, and otherwise answers from the same traces.
 - `tests/fastConnect.test.js` uses the same fake device to check that a connection and a reconnection are not slowed down by the polling period.
+- `tests/hardwareValidated.test.js` uses it to compare the writes of each command with the sequences a real meter accepted (firmware 1.0.0.43), whose outputs were measured with a second meter. A failure there means that what is sent to the meter has changed: run `hwtest/index.html` on a real meter before changing the expected sequences. The page and its logs are in `hwtest/` (not part of the package); its bundle is not committed, see `hwtest/README.md`. Captured firmware answers other than 1.0.0.44 must not be added to `testTraces` (the tests expect that version from the simulation); they stay in `hwtest/results/`.
 - `tests/modbus.test.js` and `tests/senecaMSC.test.js` are plain unit tests of the protocol layers.
 
 ## Build and release
@@ -96,6 +101,7 @@ Timing behaviour is tested without the simulation flag:
 - The register map in `senecaModbus.js` partly differs from Seneca's Modbus manual (MI005270), for example for thermocouple and load cell measurements. The functions marked as tested in the README were validated on a real meter with the registers in the code; do not "correct" them from the manual without a device.
 - `SET_Ulow` and `SET_Uhigh` take volts in the API but are written to the device as a fraction of `constants.MAX_U_GEN` (27 V).
 - Some settings are not plain register writes, because the meter only applies them through its CMD register (107): `SET_ShutdownDelay` is CMD 7 with the seconds in AUX1 (writing register 142 alone can switch the meter off), `SET_UThreshold_F` is CMD 8 with the level in AUX3, and `SET_ColdJunction` writes the two values then sets the manual cold junction flags with CMD 2.
+- While it generates a thermocouple the meter answers 38 (`RESERVED`) to some reads of its mode register, and the generation mode to the others: `refresh()` then reads no setpoint, and `GetState().deviceMode` shows 38 until the next refresh.
 - The meter's options are bits of its main flags (register 106), changed with CMD 2 (AUX1 = 1 set / 2 clear, AUX2 = mask) and applied by the meter's main loop after it has answered. Bit 4 mutes the beep on measurement errors: `SET_ERROR_BEEP` clears it for 1 and sets it for 0, and `GetState().errorBeep` is read from it at meter init, with the battery, and in the refresh that follows the command (`btState.optionsChanged`). Not validated on a real meter yet; the simulation keeps its own flags in `fakeResponse()`.
 - The firmware version (`GetState().deviceFirmware`) is read once in `meterInit()`, with a 4 register read from address 0 (machine ID `0x7F00`, then one byte for each number of the version). That exact request has a trace from a real meter (1.0.0.44); reading only registers 1–2 would fall back to the default simulated answer.
 - The meter counts level changes, not pulses: `GEN_PulseTrain` writes twice the requested count. Pulse and frequency ticks are 50 µs, and a tick count of 0 freezes the output, so `makeGenTicks` never returns 0 for a usable frequency.

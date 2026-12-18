@@ -380,12 +380,12 @@ The meter has no continuity function: the library puts it in `Cu50_2W` measureme
 
 Limits to know:
 
-- **Static checks only.** There is about one reading per second, filtered by the meter. A contact that opens for a fraction of a second is not seen, and there is no sound from the library.
+- **Static checks only.** The meter updates the resistance about four times per second and the library reads it every 750 ms, or once per `Continuity` command (about 0.5 s each when repeated). A contact that opens for a fraction of a second is not seen, and there is no sound from the library.
 - **Unpowered circuits only.** The meter injects a small measuring current; a voltage on the circuit gives a meaningless result.
 - **Two wires.** The resistance of the leads and contacts is included in the reading.
 - **`error` only tells that the resistance could not be read.** A short or an open circuit is outside the temperature range of the RTD, so the meter shows a range error (and beeps, unless muted with `SET_ERROR_BEEP`) while the result of the library is valid.
 - **The meter itself reports `Cu50_2W`.** After the page is reloaded the library shows this mode with a temperature until `Continuity` is sent again.
-- Set the threshold before starting the check: like every setting, `SET_ContinuityThreshold` switches the meter to OFF. The threshold is kept by the library until the page is reloaded, not by the meter.
+- `SET_ContinuityThreshold` sends nothing to the meter: it can be changed during a check, and the meter keeps its mode. Up to version 0.5.1 it switched the meter to OFF. The threshold is kept by the library until the page is reloaded, not by the meter.
 
 ### Generation
 
@@ -394,7 +394,7 @@ Limits to know:
 | V, mV generation | ✅ Tested | Voltage (mV/V) |
 | mA active/passive | ⚠️ Basic testing | Current (mA) |
 | RTD 2W simulation | ✅ Not tested | Temperature (°C) |
-| Thermocouple simulation | ✅ Not tested | Temperature (°C) |
+| Thermocouple simulation | ✅ Type K tested 0-300°C, other types not tested | Temperature (°C) |
 | Frequency generation | ✅ Tested 0-10kHz | LE and FE frequency (Hz) |
 | Pulse generation | ✅ Tested 1kHz | LE and FE frequency (Hz) |
 | Load cell simulation | ✅ Not tested | Imbalance mV/V |
@@ -422,15 +422,33 @@ Limits to know:
 
 ## Performance
 
-| Operation | Typical Time | Notes |
-|-----------|--------------|-------|
-| Device pairing | 20-40s | Multiple attempts to establish characteristics |
-| Command execution | 2-3s | From command to device response |
-| Measurement refresh | ~1s | Updated min/max/current values |
-| Generation refresh | ~1s | Updated setpoint and error status |
-| Modbus roundtrip | ~150ms | Single command/response cycle |
+Measured on a real meter (firmware 1.0.0.43, Edge on Windows). Times are from the call to the returned result.
 
-**Polling Frequency:** 750ms automatic state refresh when idle
+| Operation | Measured time | Notes |
+|-----------|---------------|-------|
+| Device pairing | 4-8 s, up to 26 s | From the device chooser to `Idle`. Longer when the Bluetooth subscription has to be retried |
+| Reconnection | about 10 s | After the meter is switched on again. A pending command waits and then runs |
+| Modbus roundtrip | 80-100 ms | Single request/answer |
+| Measurement, new mode: V, mV, mA | 2.2-2.5 s | Includes 1 s for the meter to settle and 0.4 s for it to clear its statistics |
+| Measurement, new mode: other functions | 0.7-1.0 s | Thermocouple, RTD, load cell, frequency, continuity |
+| Measurement, same mode: V, mV, mA | 1.0-1.2 s | The mode is not written again; minimum and maximum are cleared |
+| Measurement, same mode: other functions | 0.45-0.76 s | The meter keeps measuring |
+| Generation: mA, V, mV, thermocouple | 0.8-1.7 s | The output passes through OFF, and is at the new value 1.5 s after the call at most (2 s for a thermocouple) |
+| Generation: frequency, pulse train | about 2.1 s | |
+| OFF | 0.33-0.94 s | |
+| `SET_ContinuityThreshold` | 0.36-0.45 s | Nothing is sent to the meter |
+| `SET_Ulow`, `SET_Uhigh` | about 0.46 s | Switch the meter OFF |
+
+**Polling Frequency:** 750ms automatic state refresh when idle. A new command does not wait for the end of this period.
+
+Things to know when timing a sequence:
+
+- **A generation command always interrupts the output**, also when the setpoint is unchanged. Do not send the same generation command twice.
+- **With the meter OFF, the voltage, millivolt and thermocouple outputs are not driven**: a connected instrument does not read zero.
+- **The first reading after a mode change may come before the meter raises its error flag** (seen on an open Pt100 2W input: `error` false in the first result, true in the next ones).
+- **While a thermocouple is generated, `deviceMode` shows 38 on some refreshes.** The output is not affected.
+
+The measurements behind these figures, and the test page used to take them, are in `hwtest/`; more details are in `docs/msc-timing-for-se-hw-fat.md`.
 
 ## Development
 

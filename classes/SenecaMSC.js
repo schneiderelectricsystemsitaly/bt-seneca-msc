@@ -18,6 +18,10 @@ const RESET_POWER_OFF = 6;
 const CLEAR_AVG_MIN_MAX = 5;
 const PULSE_CMD = 9;
 
+// Measurements whose statistics are cleared by a new command
+const STATISTICS_MODES = [CommandType.V, CommandType.mV, CommandType.mA_active, CommandType.mA_passive, CommandType.PulseTrain];
+const STATISTICS_CLEAR_DELAY_MS = 400; // Time left to the meter to clear its statistics, see clearStatistics()
+
 class SenecaMSC {
 	constructor(fnSendAndResponse) {
 		this.SendAndResponse = fnSendAndResponse;
@@ -204,6 +208,9 @@ class SenecaMSC {
 		if (!modbus.parseFC16checked(response, 1)) {
 			return ResultCode.FAILED_NO_RETRY;
 		}
+		// The meter clears them in its main loop, after it has answered : measured between 250 and 360 ms
+		// on firmware 1.0.0.43. Without this wait, the measure read next still holds the old minimum and maximum.
+		await utils.sleep(STATISTICS_CLEAR_DELAY_MS);
 		return ResultCode.SUCCESS;
 	}
 
@@ -277,14 +284,6 @@ class SenecaMSC {
 		case CommandType.Continuity:
 			btState.continuity = true;
 			break;
-		case CommandType.V:
-		case CommandType.mV:
-		case CommandType.mA_active:
-		case CommandType.mA_passive:
-		case CommandType.PulseTrain:
-			await utils.sleep(1000);
-			result = await this.clearStatistics();
-			break;
 		case CommandType.GEN_PulseTrain:
 			await utils.sleep(1000);
 			result = await this.startPulseGen();
@@ -294,11 +293,37 @@ class SenecaMSC {
 			result = await this.startFreqGen();
 			break;
 		}
+		if (STATISTICS_MODES.includes(command_type)) {
+			// After a mode change the meter reports wrong values for a while (-224 V for 0.8 s when entering V,
+			// measured on firmware 1.0.0.43) : they must be over before the statistics are cleared.
+			await utils.sleep(1000);
+			result = await this.clearStatistics();
+		}
 
 		if (result == ResultCode.SUCCESS) {
 			result = await this.disablePowerOff();
 		}
 
+		return result;
+	}
+
+	/**
+     * Used in place of changeMode when the meter is already in the measurement mode of the command.
+     * The mode is not written again : only what a new command is expected to reset is done.
+     * The pause of changeMode is not needed, since the meter does not change its mode.
+     * May throw ModbusError
+     * @param {CommandType} command_type the measurement mode the meter is already in
+     * @returns {ResultCode} result of the operation
+     */
+	async keepMode(command_type) {
+		log.debug("\t\tMeter already in mode " + command_type + ", not switched");
+		var result = ResultCode.SUCCESS;
+		if (STATISTICS_MODES.includes(command_type)) {
+			result = await this.clearStatistics();
+		}
+		if (result == ResultCode.SUCCESS) {
+			result = await this.disablePowerOff();
+		}
 		return result;
 	}
 }

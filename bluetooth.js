@@ -28,6 +28,7 @@ const MAX_REFRESH_ATTEMPTS = 3; // Readings of the meter state after a command, 
 const NOTIFICATIONS_TIMEOUT_MS = 3000; // Do not wait longer for the browser to confirm notifications
 var failedCommand = null; // Last command which failed, and how many times
 var failedAttempts = 0;
+var endPause = null; // Ends the pause of the state machine between two ticks, while it waits
 /*
  * Bluetooth constants
  */
@@ -252,8 +253,10 @@ async function stateMachine() {
 		// A connection step that succeeded is followed by the next one right away :
 		// waiting a full period between each step only makes the connection longer.
 		// Failures keep the period, so that the retries do not flood the meter.
-		var delay = (CONNECTION_STEPS[stateBefore] === btState.state) ? 0 : DELAY_MS;
-		utils.sleep(delay).then(() => stateMachine()).catch((err) => {
+		// A command set while the action was running is not left waiting for a full period either.
+		var nextIsCommand = (btState.state == State.IDLE && btState.command != null && btState.command !== failedCommand);
+		var delay = (CONNECTION_STEPS[stateBefore] === btState.state || nextIsCommand) ? 0 : DELAY_MS;
+		pause(delay).then(() => stateMachine()).catch((err) => {
 			log.error("State machine error:", err);
 			btState.state = State.ERROR;
 		}); // Recheck status in DELAY_MS ms
@@ -262,6 +265,52 @@ async function stateMachine() {
 		log.debug("\tTerminating State machine");
 		btState.started = false;
 	}
+}
+
+/**
+ * Pause of the state machine between two ticks, which wakeForCommand() can end early
+ * @param {number} ms duration of the pause
+ * @returns {Promise} resolved at the end of the pause
+ */
+function pause(ms) {
+	return new Promise((resolve) => {
+		var timer = null;
+		const done = () => {
+			clearTimeout(timer);
+			if (endPause === done) {
+				endPause = null;
+			}
+			resolve();
+		};
+		endPause = done;
+		timer = setTimeout(done, ms);
+	});
+}
+
+/**
+ * Called by the API when it sets a new command : an idle state machine runs it at once,
+ * instead of waiting for the end of its polling period.
+ * Other states keep their period, which paces the connection retries and the timeouts.
+ */
+function wakeForCommand() {
+	if (endPause != null && btState.state == State.IDLE) {
+		endPause();
+	}
+}
+
+/**
+ * Tells whether the meter is already in the measurement mode of a command, so that the mode
+ * does not need to be written again. The mode is read again from the meter, since it may have
+ * been changed after the last refresh, by a restart of the meter or by another connection to it (USB).
+ * May throw ModbusError
+ * @param {CommandType} type type of the command
+ * @returns {boolean} true if the meter measures in this mode
+ */
+async function isInMeasurementMode(type) {
+	if (!utils.isMeasurement(type) || btState.meter.mode != type) {
+		return false;
+	}
+	return (await senecaMSC.getCurrentMode()) == type;
 }
 
 /**
@@ -286,10 +335,18 @@ async function processCommand() {
 			log.warn("		Suspicious command: " + suspicious + " (" + command + ")");
 		}
 
-		// First set NONE because we don't want to write new setpoints with active generation
-		result = await senecaMSC.switchOff();
-		if (result != ResultCode.SUCCESS) {
-			throw new Error("Cannot switch meter off before command write!");
+		// The meter is switched OFF first, because setpoints must not be written with an active generation.
+		// Two commands do not need it, and keep the meter measuring:
+		// a library setting sends nothing to the meter, and a measurement in the current mode changes nothing on it.
+		var keepMode = false;
+		if (!utils.isLibrarySetting(command.type)) {
+			keepMode = await isInMeasurementMode(command.type);
+			if (!keepMode) {
+				result = await senecaMSC.switchOff();
+				if (result != ResultCode.SUCCESS) {
+					throw new Error("Cannot switch meter off before command write!");
+				}
+			}
 		}
 
 		// Now write the setpoint or setting
@@ -307,7 +364,7 @@ async function processCommand() {
 			utils.isValid(command.type) && command.type != CommandType.OFF)  // IF this is a setting, we're done.
 		{
 			// Now write the mode set
-			result = await senecaMSC.changeMode(command.type);
+			result = keepMode ? await senecaMSC.keepMode(command.type) : await senecaMSC.changeMode(command.type);
 			if (result != ResultCode.SUCCESS) {
 				throw new Error("Failure to change meter mode!");
 			}
@@ -799,4 +856,4 @@ function SetSimulation(value) {
 	simulation = value;
 }
 
-module.exports = { stateMachine, SendAndResponse, SetSimulation, handleNotifications, fakeResponse, RESPONSE_TIMEOUT_MS };
+module.exports = { stateMachine, wakeForCommand, SendAndResponse, SetSimulation, handleNotifications, fakeResponse, RESPONSE_TIMEOUT_MS };

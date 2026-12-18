@@ -130,6 +130,7 @@ async function SimpleExecute(command) {
 
 	// Wait for completion of the command, or halt of the state machine
 	btState.command = command;
+	bluetooth.wakeForCommand();
 	await utils.waitForTimeout(() => !command.pending || btState.state == State.STOPPED, SIMPLE_EXECUTE_TIMEOUT_S);
 
 	// Check if error or timeouts
@@ -200,6 +201,9 @@ async function Execute(command) {
 			command.pending = false;
 			return command;
 		}
+	}
+	else {
+		bluetooth.wakeForCommand();
 	}
 
 	// Wait for completion of the command, or halt of the state machine
