@@ -16,6 +16,8 @@ buildSync({
 	target: "es2021",
 	minify,
 	sourcemap: minify ? "linked" : "inline",
+	// ES modules are strict, and esbuild does not carry that over to a script : keep the bundle strict as before
+	banner: { js: "\"use strict\";" },
 	outfile: `dist/bt-seneca-msc${minify ? ".min" : ""}.js`,
 	footer: {
 		js: "if (typeof module === \"object\" && module.exports) module.exports = MSC; else if (typeof define === \"function\" && define.amd) define([], function () { return MSC; });",
@@ -32,6 +34,7 @@ if (!minify) {
 		platform: "neutral",
 		format: "cjs",
 		target: "es2021",
+		banner: { js: "\"use strict\";" },
 		outfile: "dist/bt-seneca-msc.cjs",
 	});
 	// The package is of type module : the bundles above stay CommonJS for the ones who require them by path
