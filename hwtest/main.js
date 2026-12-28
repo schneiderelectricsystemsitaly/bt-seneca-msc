@@ -14,14 +14,14 @@ function log(text) {
 }
 function prompt_(text) { document.getElementById("prompt").textContent = text; }
 function modeName(value) {
-	return (Object.keys(CT).find((k) => CT[k] == value) ?? "?") + "(" + value + ")";
+	return (Object.keys(CT).find((k) => CT[k] === value) ?? "?") + "(" + value + ")";
 }
 
 // ---- Record of what is really written to the meter ----
-var writes = [];
-var requestCount = 0;
+let writes = [];
+let requestCount = 0;
 // Every request and its answer, byte for byte, in the format of modbusTestData.testTraces
-var traces = [];
+const traces = [];
 const hex = (buffer) => [...new Uint8Array(buffer)].map((x) => x.toString(16).padStart(2, "0")).join(" ");
 function hookAnswers() {
 	const cr = btState.charRead;
@@ -44,14 +44,14 @@ function hookWrites() {
 		requestCount++;
 		traces.push({ request: hex(buffer), answer: "" });
 		const v = new DataView(buffer);
-		if (v.getUint8(1) == 16) {
+		if (v.getUint8(1) === 16) {
 			const reg = v.getUint16(2, false), n = v.getUint16(4, false);
 			const values = [];
 			for (let i = 0; i < n; i++) values.push(v.getUint16(7 + 2 * i, false));
-			var label = "FC16@" + reg + "[" + values.join(",") + "]";
-			if ((reg == REG.CMD || reg == REG.GEN_CMD) && values[0] == 1 && n == 2) label = "MODE " + modeName(values[1]);
-			else if (reg == REG.CMD && values[0] == 5) label = "CLEAR_STATS";
-			else if (reg == REG.CMD && values[0] == 6) label = "RESET_POWEROFF";
+			let label = "FC16@" + reg + "[" + values.join(",") + "]";
+			if ((reg === REG.CMD || reg === REG.GEN_CMD) && values[0] === 1 && n === 2) label = "MODE " + modeName(values[1]);
+			else if (reg === REG.CMD && values[0] === 5) label = "CLEAR_STATS";
+			else if (reg === REG.CMD && values[0] === 6) label = "RESET_POWEROFF";
 			writes.push(label);
 		}
 		return original(buffer);
@@ -63,12 +63,12 @@ function record() { return "writes=[" + writes.join(", ") + "] requests=" + requ
 
 // ---- Raw access : the state machine is held in BUSY while the page talks to the meter ----
 async function exclusive(fn) {
-	while (!(btState.state == State.IDLE && btState.command == null)) await sleep(10);
+	while (!(btState.state === State.IDLE && btState.command == null)) await sleep(10);
 	btState.state = State.BUSY;
 	try {
 		return await fn();
 	} finally {
-		if (btState.state == State.BUSY) btState.state = State.IDLE;
+		if (btState.state === State.BUSY) btState.state = State.IDLE;
 	}
 }
 const raw = (packet) => bluetooth.SendAndResponse(packet);
@@ -118,7 +118,7 @@ async function countdown(text, seconds) {
  */
 async function pollChanges(durationMs, read, cues) {
 	const start = performance.now();
-	var previous = null, samples = 0, changes = 0;
+	let previous = null, samples = 0, changes = 0;
 	cues = (cues ?? []).slice();
 	while (performance.now() - start < durationMs) {
 		const t = performance.now() - start;
@@ -288,7 +288,7 @@ document.getElementById("t6").onclick = () => run("T6 pulse count on a repeated 
 	log("-- Counting");
 	const startCount = performance.now();
 	prompt_(">>> Generate some pulses on the input (10 s)");
-	var previous = null;
+	let previous = null;
 	while (performance.now() - startCount < 10000) {
 		const v = await readPulses();
 		if (v !== previous) { log("   " + v); previous = v; }
@@ -308,7 +308,7 @@ document.getElementById("t6").onclick = () => run("T6 pulse count on a repeated 
 
 document.getElementById("t11").onclick = () => run("T11 kept mode for the other measurements", async () => {
 	prompt_("T11 running, nothing to do...");
-	var failures = 0;
+	let failures = 0;
 	for (const type of [CT.mV, CT.mA_passive, CT.mA_active, CT.THERMO_K, CT.PT100_2W, CT.PT100_4W, CT.Cu50_2W, CT.LoadCell, CT.Frequency]) {
 		log("-- " + modeName(type) + " : a mode change, then two repeats which must write no MODE and keep a valid reading");
 		await execute(CT.OFF);
@@ -316,7 +316,7 @@ document.getElementById("t11").onclick = () => run("T11 kept mode for the other 
 			const res = await simple(type);
 			const modeWrites = writes.filter((w) => w.startsWith("MODE")).length;
 			const mode = (await MSC.GetState()).deviceMode;
-			const ok = res.success && mode == type && modeWrites == (i == 0 ? 2 : 0);
+			const ok = res.success && mode === type && modeWrites === (i === 0 ? 2 : 0);
 			if (!ok) {
 				failures++;
 				log("!! unexpected : success=" + res.success + " deviceMode=" + modeName(mode) + " mode writes=" + modeWrites);
@@ -324,7 +324,7 @@ document.getElementById("t11").onclick = () => run("T11 kept mode for the other 
 		}
 	}
 	await execute(CT.OFF);
-	log(failures == 0 ? "T11 : all sequences as expected. Compare the three readings of each mode by eye." : "T11 : " + failures + " unexpected results, see the !! lines");
+	log(failures === 0 ? "T11 : all sequences as expected. Compare the three readings of each mode by eye." : "T11 : " + failures + " unexpected results, see the !! lines");
 });
 
 /**
@@ -334,8 +334,8 @@ document.getElementById("t11").onclick = () => run("T11 kept mode for the other 
 async function followCommand(type, maxMs, onLoss) {
 	resetRecord();
 	const start = performance.now();
-	var result = null, lastState = btState.state, lastCount = 0;
-	const linked = (s) => s == State.IDLE || s == State.BUSY;
+	let result = null, lastState = btState.state, lastCount = 0;
+	const linked = (s) => s === State.IDLE || s === State.BUSY;
 	followCommand.lossSeen = !linked(lastState); // already lost when the command is sent
 	if (followCommand.lossSeen && onLoss) onLoss();
 	MSC.Execute(MSC.Command.CreateNoSP(type)).then((cmd) => { result = cmd; }, (err) => { result = { error: true, thrown: String(err) }; });
@@ -343,7 +343,7 @@ async function followCommand(type, maxMs, onLoss) {
 	while (result == null && performance.now() - start < maxMs) {
 		await sleep(50);
 		hookWrites(); hookAnswers(); // the characteristics are new objects after a reconnection
-		if (btState.state != lastState) {
+		if (btState.state !== lastState) {
 			log("   +" + Math.round(performance.now() - start) + " ms  state '" + lastState + "' -> '" + btState.state + "', " + (requestCount - lastCount) + " requests meanwhile");
 			lastState = btState.state;
 			lastCount = requestCount;
@@ -360,7 +360,7 @@ async function followCommand(type, maxMs, onLoss) {
 	}
 	const st = await MSC.GetState();
 	log("   completed after " + ms + " ms error=" + result.error + (result.thrown ? " thrown=" + result.thrown : "") + " deviceMode=" + modeName(st.deviceMode) + " | " + record());
-	return !result.error && st.deviceMode == type;
+	return !result.error && st.deviceMode === type;
 }
 async function waitState(test, maxMs) {
 	const start = performance.now();
@@ -369,11 +369,11 @@ async function waitState(test, maxMs) {
 }
 
 document.getElementById("t12").onclick = () => run("T12 meter switched off and on again", async () => {
-	const connected = (s) => s == State.IDLE || s == State.BUSY;
+	const connected = (s) => s === State.IDLE || s === State.BUSY;
 	await execute(CT.OFF);
 	log("-- Part 1 : command sent while the meter is off. It must wait, then complete after the meter is back.");
 	prompt_(">>> Switch the meter OFF now, and leave it off");
-	var ms = await waitState((s) => !connected(s), 60000);
+	const ms = await waitState((s) => !connected(s), 60000);
 	log("   loss of the meter seen after " + ms + " ms, state=" + btState.state);
 	prompt_(">>> Keep the meter OFF for 10 s...");
 	const part1 = followCommand(CT.V, 120000);
@@ -386,9 +386,9 @@ document.getElementById("t12").onclick = () => run("T12 meter switched off and o
 	log("-- Part 2 : meter switched off DURING a command. Mode changes are sent one after the other until the meter is lost.");
 	await execute(CT.OFF);
 	prompt_(">>> Switch the meter OFF now (commands are running)");
-	var ok2 = false, lost = false;
+	let ok2 = false, lost = false;
 	for (let i = 0; i < 20 && !lost; i++) {
-		ok2 = await followCommand(i % 2 == 0 ? CT.V : CT.mV, 120000, () => prompt_(">>> Meter lost during the command. Wait 5 s, then switch it ON again"));
+		ok2 = await followCommand(i % 2 === 0 ? CT.V : CT.mV, 120000, () => prompt_(">>> Meter lost during the command. Wait 5 s, then switch it ON again"));
 		lost = followCommand.lossSeen;
 	}
 	if (!lost) {
@@ -401,18 +401,18 @@ document.getElementById("t12").onclick = () => run("T12 meter switched off and o
 });
 
 // ---- End to end with a second meter ----
-var owonSamples = []; // {t: ms on the page clock, raw: value in base units (A, Hz), func, desc}
+let owonSamples = []; // {t: ms on the page clock, raw: value in base units (A, Hz), func, desc}
 const MA = { name: "mA", scale: 1000, digits: 3, floor: 0.05, func: 2 }; // OWON function 2 = DC current
 const HZ = { name: "Hz", scale: 1, digits: 2, floor: 0.5, func: 6 }; // OWON function 6 = frequency
 const VOLT = { name: "V", scale: 1, digits: 4, floor: 0.01, func: 0 }; // OWON function 0 = DC voltage
 const MILLIVOLT = { name: "mV", scale: 1000, digits: 2, floor: 0.2, func: 0 };
 const CELSIUS = { name: "degC", scale: 1, digits: 1, floor: 3, func: 8 }; // OWON function 8 = temperature in Celsius
-var unit = MA;
+let unit = MA;
 const val = (s) => s.raw * unit.scale;
-var owonWatcher = null;
+let owonWatcher = null;
 function watchOwon() {
 	if (owonWatcher != null) return;
-	var last = null;
+	let last = null;
 	owonWatcher = setInterval(() => {
 		const p = OwonBT.btState.parsedResponse;
 		if (p != null && p !== last) {
@@ -430,18 +430,18 @@ for (const level of ["warn", "error", "info", "debug", "log"]) {
 		if (captureConsole) log("   console." + level + " : " + args.map((a) => (a instanceof Error) ? a.message : String(a)).join(" "));
 	};
 }
-var captureConsole = false;
+let captureConsole = false;
 
 document.getElementById("pairOwon").onclick = () => run("T7a pair OWON", async () => {
 	captureConsole = true;
-	if (typeof OwonBT == "undefined") throw new Error("bt-owon-bt.js is not loaded, see hwtest/README.md");
+	if (typeof OwonBT === "undefined") throw new Error("bt-owon-bt.js is not loaded, see hwtest/README.md");
 	OwonBT.SetLogLevel(1); // debug : each step of the connection is logged
 	try {
 		const starting = OwonBT.Start(); // opens the device chooser : called in the click, before any await
 		const begin = performance.now();
-		var lastState = null;
-		while (OwonBT.btState.state != OwonBT.State.IDLE && OwonBT.btState.state != OwonBT.State.STOPPED) {
-			if (OwonBT.btState.state != lastState) {
+		let lastState = null;
+		while (OwonBT.btState.state !== OwonBT.State.IDLE && OwonBT.btState.state !== OwonBT.State.STOPPED) {
+			if (OwonBT.btState.state !== lastState) {
 				lastState = OwonBT.btState.state;
 				log("OWON state : " + lastState);
 			}
@@ -463,7 +463,7 @@ document.getElementById("pairOwon").onclick = () => run("T7a pair OWON", async (
 		log("OWON Start=" + ok + ", " + n + " samples in 3 s" + (n > 1 ? " (one every " + Math.round(span / (n - 1)) + " ms)" : "")
 			+ ", last=" + (n > 0 ? owonSamples[n - 1].raw + " (base unit), function '" + owonSamples[n - 1].desc + "'" : "none"));
 		log("The OWON sample period above is the resolution of every time measured in T7b and T8.");
-		if (n == 0) log("!! Connected but no notification received : T7b cannot measure anything.");
+		if (n === 0) log("!! Connected but no notification received : T7b cannot measure anything.");
 	} finally {
 		OwonBT.SetLogLevel(3);
 		captureConsole = false;
@@ -489,7 +489,7 @@ async function observed(label, send, target, watchMs) {
 	const rel = (s) => Math.round(s.t - start);
 	log(label + " : returned after " + elapsed + " ms | before=" + before.toFixed(d) + u + " | " + record());
 	log("   OWON : " + seen.map((s) => "+" + rel(s) + ":" + val(s).toFixed(d)).join("  "));
-	if (seen.length == 0) return seen;
+	if (seen.length === 0) return seen;
 	const min = Math.min(...seen.map(val)), max = Math.max(...seen.map(val));
 	if (target == null) {
 		log("   no target for this step, range seen : min=" + min.toFixed(d) + " max=" + max.toFixed(d) + u);
@@ -498,7 +498,7 @@ async function observed(label, send, target, watchMs) {
 	const step = Math.abs(target - before);
 	const firstMove = seen.find((s) => Math.abs(val(s) - before) > Math.max(unit.floor, step * 0.05));
 	const tolerance = Math.max(unit.floor, target * 0.01);
-	var settled = null;
+	let settled = null;
 	for (let i = seen.length - 1; i >= 0 && Math.abs(val(seen[i]) - target) <= tolerance; i--) settled = seen[i];
 	// Times are those of the OWON notifications : its period (about 0.5 s) and its lag are included
 	log("   first move seen +" + (firstMove ? rel(firstMove) : "none") + " ms, within " + tolerance.toFixed(2) + u + " of " + target + " from +"
@@ -510,7 +510,7 @@ function checkOwonFunction(u) {
 	if (owonWatcher == null) throw new Error("Pair the OWON first (T7a)");
 	unit = u;
 	const last = owonSamples[owonSamples.length - 1];
-	if (last == null || last.func != u.func) {
+	if (last == null || last.func !== u.func) {
 		log("!! The OWON is on '" + (last ? last.desc : "nothing received") + "' : it must be set to " + u.name + ". Continuing anyway.");
 	}
 }
@@ -628,7 +628,7 @@ document.getElementById("stop").onclick = () => run("Stop", async () => {
 	if (owonWatcher != null) await OwonBT.Stop();
 });
 document.getElementById("copyTraces").onclick = () => {
-	navigator.clipboard.writeText(JSON.stringify(traces.filter((t) => t.answer != ""), null, 1));
-	log(traces.length + " requests captured, " + traces.filter((t) => t.answer == "").length + " without answer (not copied)");
+	navigator.clipboard.writeText(JSON.stringify(traces.filter((t) => t.answer !== ""), null, 1));
+	log(traces.length + " requests captured, " + traces.filter((t) => t.answer === "").length + " without answer (not copied)");
 };
 document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("log").value);

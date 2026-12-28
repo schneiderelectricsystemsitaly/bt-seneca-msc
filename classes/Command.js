@@ -1,6 +1,6 @@
-var constants = require("../constants");
-var utils = require("../utils");
-var CommandType = constants.CommandType;
+import * as constants from "../constants.js";
+import * as utils from "../utils.js";
+const CommandType = constants.CommandType;
 
 /**
  * Command to the meter, may include setpoint
@@ -8,11 +8,14 @@ var CommandType = constants.CommandType;
 class Command {
 	/**
      * Creates a new command
-     * @param {CommandType} ctype
+     * @param {number|string} [ctype] a CommandType value
      */
 	constructor(ctype = CommandType.NONE_UNKNOWN) {
+		/** @type {number} */
 		this.type = parseInt(ctype);
+		/** @type {number|null} */
 		this.setpoint = null;
+		/** @type {number|null} */
 		this.setpoint2 = null;
 		this.error = false;
 		this.pending = true;
@@ -20,17 +23,32 @@ class Command {
 		this.response = null;
 	}
 
+	/**
+	 * @param {number|string} ctype a CommandType value
+	 * @returns {Command}
+	 */
 	static CreateNoSP(ctype) {
-		var cmd = new Command(ctype);
+		const cmd = new Command(ctype);
 		return cmd;
 	}
+	/**
+	 * @param {number|string} ctype a CommandType value
+	 * @param {number|string} setpoint
+	 * @returns {Command}
+	 */
 	static CreateOneSP(ctype, setpoint) {
-		var cmd = new Command(ctype);
+		const cmd = new Command(ctype);
 		cmd.setpoint = parseFloat(setpoint);
 		return cmd;
 	}
+	/**
+	 * @param {number|string} ctype a CommandType value
+	 * @param {number|string} set1 first setpoint
+	 * @param {number|string} set2 second setpoint
+	 * @returns {Command}
+	 */
 	static CreateTwoSP(ctype, set1, set2) {
-		var cmd = new Command(ctype);
+		const cmd = new Command(ctype);
 		cmd.setpoint = parseFloat(set1);
 		cmd.setpoint2 = parseFloat(set2);
 		return cmd;
@@ -42,7 +60,7 @@ class Command {
 
 	/**
      * Gets the default setpoint for this command type
-     * @returns {Array} setpoint(s) expected
+     * @returns {Record<string, number>} setpoint(s) expected, by description
      */
 	defaultSetpoint() {
 		switch (this.type) {
@@ -111,4 +129,4 @@ class Command {
 	}
 }
 
-module.exports = Command;
+export default Command;

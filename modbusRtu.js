@@ -1,8 +1,6 @@
-"use strict";
-
 /******************************** MODBUS RTU handling ***********************************************/
 
-var log = require("loglevel");
+import log from "loglevel";
 
 const SENECA_MB_SLAVE_ID = 25; // Modbus RTU slave ID
 
@@ -24,13 +22,13 @@ class ModbusError extends Error {
  * @param {ArrayBuffer} buffer
  */
 function crc16(buffer) {
-	var crc = 0xFFFF;
-	var odd;
+	let crc = 0xFFFF;
+	let odd;
 
-	for (var i = 0; i < buffer.length; i++) {
+	for (let i = 0; i < buffer.length; i++) {
 		crc = crc ^ buffer[i];
 
-		for (var j = 0; j < 8; j++) {
+		for (let j = 0; j < 8; j++) {
 			odd = crc & 0x0001;
 			crc = crc >> 1;
 			if (odd) {
@@ -56,7 +54,7 @@ function makeFC3(ID, count, register) {
 	view.setUint8(1, 3);
 	view.setUint16(2, register, false);
 	view.setUint16(4, count, false);
-	var crc = crc16(new Uint8Array(buffer.slice(0, -2)));
+	const crc = crc16(new Uint8Array(buffer.slice(0, -2)));
 	view.setUint16(6, crc, true);
 	return buffer;
 }
@@ -76,7 +74,7 @@ function makeFC16(address, dataAddress, array) {
 		return;
 	}
 
-	let dataLength = array.length;
+	const dataLength = array.length;
 
 	const codeLength = 7 + 2 * dataLength;
 	const buf = new ArrayBuffer(codeLength + 2); // add 2 crc bytes
@@ -114,40 +112,40 @@ function parseFC3(response) {
 		throw new ModbusError("Answer too short (" + response.byteLength + " bytes)", 3);
 	}
 
-	var computed_crc = crc16(new Uint8Array(response.slice(0, -2)));
-	var actual_crc = view.getUint16(view.byteLength - 2, true);
+	const computed_crc = crc16(new Uint8Array(response.slice(0, -2)));
+	const actual_crc = view.getUint16(view.byteLength - 2, true);
 
-	if (computed_crc != actual_crc) {
+	if (computed_crc !== actual_crc) {
 		throw new ModbusError("Wrong CRC (expected:" + computed_crc + ",got:" + actual_crc + ")", 3);
 	}
 
-	var address = view.getUint8(0);
-	if (address != SENECA_MB_SLAVE_ID) {
+	const address = view.getUint8(0);
+	if (address !== SENECA_MB_SLAVE_ID) {
 		throw new ModbusError("Wrong slave ID :" + address, 3);
 	}
 
-	var fc = view.getUint8(1);
+	const fc = view.getUint8(1);
 	if (fc > 128) {
-		var exp = view.getUint8(2);
+		const exp = view.getUint8(2);
 		throw new ModbusError("Exception by slave:" + exp, 3);
 	}
-	if (fc != 3) {
+	if (fc !== 3) {
 		throw new ModbusError("Wrong FC :" + fc, fc);
 	}
 
 	// Length in bytes from slave answer
-	var length = view.getUint8(2);
-	if (length != view.byteLength - 5) {
+	const length = view.getUint8(2);
+	if (length !== view.byteLength - 5) {
 		throw new ModbusError("Wrong data length (announced:" + length + ",got:" + (view.byteLength - 5) + ")", 3);
 	}
 
 	const buffer = new ArrayBuffer(length);
 	const registers = new DataView(buffer);
 
-	for (var i = 3; i < view.byteLength - 2; i += 2) {
-		var reg = view.getInt16(i, false);
+	for (let i = 3; i < view.byteLength - 2; i += 2) {
+		const reg = view.getInt16(i, false);
 		registers.setInt16(i - 3, reg, false);
-		var idx = ((i - 3) / 2 + 1);
+		const idx = ((i - 3) / 2 + 1);
 		log.debug("\t\tRegister " + idx + "/" + (length / 2) + " = " + reg);
 	}
 
@@ -185,24 +183,24 @@ function parseFC16(response) {
 		throw new ModbusError("Answer too short (" + response.byteLength + " bytes)", 16);
 	}
 
-	var slave = view.getUint8(0);
+	const slave = view.getUint8(0);
 
-	if (slave != SENECA_MB_SLAVE_ID) {
+	if (slave !== SENECA_MB_SLAVE_ID) {
 		throw new ModbusError("Wrong slave ID :" + slave, 16);
 	}
 
-	var fc = view.getUint8(1);
+	const fc = view.getUint8(1);
 	if (fc > 128) {
-		var exp = view.getUint8(2);
+		const exp = view.getUint8(2);
 		throw new ModbusError("Exception :" + exp, 16);
 	}
-	if (fc != 16) {
+	if (fc !== 16) {
 		throw new ModbusError("Wrong FC :" + fc, fc);
 	}
-	var computed_crc = crc16(new Uint8Array(response.slice(0, -2)));
-	var actual_crc = view.getUint16(view.byteLength - 2, true);
+	const computed_crc = crc16(new Uint8Array(response.slice(0, -2)));
+	const actual_crc = view.getUint16(view.byteLength - 2, true);
 
-	if (computed_crc != actual_crc) {
+	if (computed_crc !== actual_crc) {
 		throw new ModbusError("Wrong CRC (expected:" + computed_crc + ",got:" + actual_crc + ")", 16);
 	}
 
@@ -210,8 +208,8 @@ function parseFC16(response) {
 		throw new ModbusError("Answer too short (" + response.byteLength + " bytes)", 16);
 	}
 
-	var address = view.getUint16(2, false);
-	var length = view.getUint16(4, false);
+	const address = view.getUint16(2, false);
+	const length = view.getUint16(4, false);
 	return [address, length];
 }
 
@@ -274,4 +272,4 @@ function setUint32LEBS(dataView, offset, value) {
 	dataView.setInt16(offset + 2, dv.getInt16(0, false), false);
 }
 
-module.exports = { makeFC3, getFloat32LEBS, makeFC16, setFloat32LEBS, setUint32LEBS, parseFC3, parseFC16, parseFC16checked, ModbusError, SENECA_MB_SLAVE_ID, getUint32LEBS, crc16 };
+export { makeFC3, getFloat32LEBS, makeFC16, setFloat32LEBS, setUint32LEBS, parseFC3, parseFC16, parseFC16checked, ModbusError, SENECA_MB_SLAVE_ID, getUint32LEBS, crc16 };

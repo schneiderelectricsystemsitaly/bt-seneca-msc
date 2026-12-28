@@ -2,7 +2,22 @@
   "name": "bt-seneca-msc",
   "version": "0.6.0",
   "description": "A pure Javascript API for the Seneca Multi Smart Calibrator (MSC) device, using web bluetooth.",
-  "main": "meterApi.js",
+  "type": "module",
+  "main": "./dist/bt-seneca-msc.cjs",
+  "module": "./meterApi.js",
+  "types": "./types/meterApi.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/meterApi.d.ts",
+      "import": "./meterApi.js",
+      "require": "./dist/bt-seneca-msc.cjs"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "keywords": [
     "web-bluetooth",
     "seneca",
@@ -24,27 +39,33 @@
     "loglevel": "^1.9.2"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.0.0",
+    "globals": "^17.15.1",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
-    "esbuild": "^0.28.2"
+    "typescript": "^7.1.2"
   },
   "author": "Pascal Brunot",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/PBrunot/bt-seneca-msc/issues"
+    "url": "https://github.com/schneiderelectricsystemsitaly/bt-seneca-msc/issues"
   },
-  "homepage": "https://github.com/PBrunot/bt-seneca-msc#readme",
+  "homepage": "https://github.com/schneiderelectricsystemsitaly/bt-seneca-msc#readme",
   "overrides": {
     "js-yaml": "^4.2.0",
     "glob": "^14.0.8",
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "parse5": "^8.1.1"
   },
   "scripts": {
     "test": "jest --verbose",
-    "dist": "node scripts/build.js --minify",
+    "lint": "eslint .",
+    "types": "tsc -p tsconfig.json && tsc -p tsconfig.check.json",
     "dev": "node scripts/build.js",
-    "prepack": "npm run dev && npm run dist"
+    "dist": "node scripts/build.js --minify",
+    "prepack": "npm run dev && npm run dist && npm run types"
   },
   "files": [
     "bluetooth.js",
@@ -57,6 +78,7 @@
     "utils.js",
     "classes/",
     "dist/",
+    "types/",
     "scripts/build.js"
   ]
 }

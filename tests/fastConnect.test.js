@@ -1,7 +1,7 @@
-const MSC = require("../meterApi");
-const bluetooth = require("../bluetooth");
-const FakeDevice = require("./fakeDevice");
-const { btState } = require("../classes/APIState");
+import * as MSC from "../meterApi.js";
+import * as bluetooth from "../bluetooth.js";
+import FakeDevice from "./fakeDevice.js";
+import { btState } from "../classes/APIState.js";
 
 // The real timings of the state machine are used here
 jest.setTimeout(60 * 1000);
@@ -33,7 +33,7 @@ describe("Connection time", () => {
 		device.gatt.connected = false;
 		btState.state = MSC.State.DEVICE_PAIRED;
 		const start = Date.now();
-		while ((await MSC.GetState()).status != MSC.State.IDLE) {
+		while ((await MSC.GetState()).status !== MSC.State.IDLE) {
 			await new Promise((resolve) => setTimeout(resolve, 20));
 			expect(Date.now() - start).toBeLessThan(5000);
 		}

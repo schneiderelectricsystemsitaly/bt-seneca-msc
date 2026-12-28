@@ -1,8 +1,8 @@
-const MSC = require("../meterApi");
-const bluetooth = require("../bluetooth");
-const FakeDevice = require("./fakeDevice");
-const senecaMB = require("../senecaModbus");
-const modbus = require("../modbusRtu");
+import * as MSC from "../meterApi.js";
+import * as bluetooth from "../bluetooth.js";
+import FakeDevice from "./fakeDevice.js";
+import * as senecaMB from "../senecaModbus.js";
+import * as modbus from "../modbusRtu.js";
 
 const CommandType = MSC.CommandType;
 const REG = senecaMB.MSCRegisters;
@@ -22,7 +22,7 @@ const device = new FakeDevice();
 device.install();
 
 function modeName(value) {
-	return Object.keys(CommandType).find((k) => CommandType[k] == value) + "(" + value + ")";
+	return Object.keys(CommandType).find((k) => CommandType[k] === value) + "(" + value + ")";
 }
 
 /**
@@ -32,7 +32,7 @@ function modeName(value) {
  */
 function describeWrite(command) {
 	const v = new DataView(command);
-	if (v.getUint8(1) != 16) {
+	if (v.getUint8(1) !== 16) {
 		return null;
 	}
 	const reg = v.getUint16(2, false), n = v.getUint16(4, false);
@@ -40,9 +40,9 @@ function describeWrite(command) {
 	for (let i = 0; i < n; i++) {
 		values.push(v.getUint16(7 + 2 * i, false));
 	}
-	if ((reg == REG.CMD || reg == REG.GEN_CMD) && values[0] == 1 && n == 2) return "MODE " + modeName(values[1]);
-	if (reg == REG.CMD && values[0] == 5) return "CLEAR_STATS";
-	if (reg == REG.CMD && values[0] == 6) return "RESET_POWEROFF";
+	if ((reg === REG.CMD || reg === REG.GEN_CMD) && values[0] === 1 && n === 2) return "MODE " + modeName(values[1]);
+	if (reg === REG.CMD && values[0] === 5) return "CLEAR_STATS";
+	if (reg === REG.CMD && values[0] === 6) return "RESET_POWEROFF";
 	return "FC16@" + reg + "[" + values.join(",") + "]";
 }
 

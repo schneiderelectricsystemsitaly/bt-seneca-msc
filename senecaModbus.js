@@ -1,13 +1,11 @@
-"use strict";
-
 /******************************* MODBUS RTU FUNCTIONS FOR SENECA **********************/
 
-var modbus = require("./modbusRtu");
-var constants = require("./constants");
-var utils = require("./utils");
-const { btState } = require("./classes/APIState");
+import * as modbus from "./modbusRtu.js";
+import * as constants from "./constants.js";
+import * as utils from "./utils.js";
+import { btState } from "./classes/APIState.js";
 
-var CommandType = constants.CommandType;
+const CommandType = constants.CommandType;
 const SENECA_MB_SLAVE_ID = modbus.SENECA_MB_SLAVE_ID; // Modbus RTU slave ID
 
 // Generation uses 20 kHz ticks, one tick minimum for each half period
@@ -95,7 +93,7 @@ function makeFirmwareVersion() {
  * @returns {string} version as shown by the Seneca application, for example 1.0.0.44
  */
 function parseFirmwareVersion(buffer) {
-	var registers = modbus.parseFC3(buffer);
+	const registers = modbus.parseFC3(buffer);
 	if (registers == null || registers.byteLength < 6) {
 		throw new modbus.ModbusError("No firmware version in the answer", 3);
 	}
@@ -123,7 +121,7 @@ function makeBatteryLevel() {
  * @returns {number} battery level in V
  */
 function parseBattery(buffer) {
-	var registers = modbus.parseFC3(buffer);
+	const registers = modbus.parseFC3(buffer);
 	return modbus.getFloat32LEBS(registers, 0);
 }
 
@@ -140,11 +138,11 @@ function makeMainFlagsRequest() {
  * @returns {boolean} true if the error beep is active
  */
 function parseErrorBeep(buffer) {
-	var registers = modbus.parseFC3(buffer);
+	const registers = modbus.parseFC3(buffer);
 	if (registers == null || registers.byteLength < 2) {
 		throw new modbus.ModbusError("No main flags in the answer", 3);
 	}
-	return (registers.getUint16(0, false) & FLAG_ERROR_BEEP_MUTE) == 0;
+	return (registers.getUint16(0, false) & FLAG_ERROR_BEEP_MUTE) === 0;
 }
 
 /**
@@ -152,7 +150,7 @@ function parseErrorBeep(buffer) {
  * @param {ArrayBuffer} buffer modbus answer packet (FC3)
  */
 function parseSerialNumber(buffer) {
-	var registers = modbus.parseFC3(buffer);
+	const registers = modbus.parseFC3(buffer);
 	if (registers == null || registers.byteLength < 4) {
 		throw new Error("Invalid serial number response");
 	}
@@ -172,20 +170,20 @@ function parseSerialNumber(buffer) {
  * @returns {CommandType} meter mode
  */
 function parseCurrentMode(buffer, currentMode) {
-	var registers = modbus.parseFC3(buffer);
+	const registers = modbus.parseFC3(buffer);
 	if (registers == null || registers.byteLength < 2) {
 		throw new Error("Invalid mode response");
 	}
 	const val1 = registers.getUint16(0, false);
 
-	if (val1 == CommandType.RESERVED || val1 == CommandType.GEN_RESERVED || val1 == CommandType.RESERVED_2) { // Must be ignored, internal states of the meter
+	if (val1 === CommandType.RESERVED || val1 === CommandType.GEN_RESERVED || val1 === CommandType.RESERVED_2) { // Must be ignored, internal states of the meter
 		return currentMode;
 	}
 	const value = utils.Parse(CommandType, val1);
 	if (value == null)
 		throw new Error("Unknown meter mode : " + val1);
 
-	if (val1 == constants.ContinuityImpl && btState.continuity)
+	if (val1 === constants.ContinuityImpl && btState.continuity)
 	{
 		return CommandType.Continuity;
 	}
@@ -201,14 +199,14 @@ function makeModeRequest(mode) {
 	const CHANGE_STATUS = 1;
 
 	// Filter invalid commands
-	if (value == null || value == CommandType.NONE_UNKNOWN) {
+	if (value == null || value === CommandType.NONE_UNKNOWN) {
 		return null;
 	}
 
 	btState.continuity = false;
 
 	if (mode > CommandType.NONE_UNKNOWN && mode <= CommandType.OFF) { // Measurements
-		if (mode == CommandType.Continuity)
+		if (Number(mode) === CommandType.Continuity)
 		{
 			mode = constants.ContinuityImpl;
 			btState.continuity = true;
@@ -310,8 +308,8 @@ function makeMeasureRequest(mode) {
  * @returns {array} an array with first element "Measure name (units)":Value, second Timestamp:acquisition
  */
 function parseMeasure(buffer, mode) {
-	var responseFC3 = modbus.parseFC3(buffer);
-	var meas = 0, meas2, min, max;
+	const responseFC3 = modbus.parseFC3(buffer);
+	let meas = 0, meas2, min, max, value;
 
 	// All measures are float
 	if (responseFC3 == null)
@@ -328,7 +326,7 @@ function parseMeasure(buffer, mode) {
 	case CommandType.THERMO_S:
 	case CommandType.THERMO_T:
 		meas = modbus.getFloat32LEBS(responseFC3, 0);
-		var value = Math.round(meas * 100) / 100;
+		value = Math.round(meas * 100) / 100;
 		return {
 			"Description": "Temperature",
 			"Value": value,
@@ -472,8 +470,8 @@ function makeQualityBitRequest() {
  * @returns {boolean} true if there is no error
  */
 function isQualityValid(buffer) {
-	var responseFC3 = modbus.parseFC3(buffer);
-	return ((responseFC3.getUint16(0, false) & (1 << 13)) == 0);
+	const responseFC3 = modbus.parseFC3(buffer);
+	return ((responseFC3.getUint16(0, false) & (1 << 13)) === 0);
 }
 
 /**
@@ -490,14 +488,14 @@ function makeGenStatusRead() {
  * @returns {boolean} true if there is no error
  */
 function parseGenStatus(buffer, mode) {
-	var responseFC3 = modbus.parseFC3(buffer);
+	const responseFC3 = modbus.parseFC3(buffer);
 	switch (mode) {
 	case CommandType.GEN_mA_active:
 	case CommandType.GEN_mA_passive:
-		return ((responseFC3.getUint16(0, false) & (1 << 15)) == 0) && // Gen error
-                ((responseFC3.getUint16(0, false) & (1 << 14)) == 0); // Self generation I check
+		return ((responseFC3.getUint16(0, false) & (1 << 15)) === 0) && // Gen error
+                ((responseFC3.getUint16(0, false) & (1 << 14)) === 0); // Self generation I check
 	default:
-		return (responseFC3.getUint16(0, false) & (1 << 15)) == 0; // Gen error
+		return (responseFC3.getUint16(0, false) & (1 << 15)) === 0; // Gen error
 	}
 }
 
@@ -557,7 +555,7 @@ function validateSetpoints(mode, setpoint, setpoint2) {
  * @returns {number[]} TICK1 and TICK2
  */
 function makeGenTicks(frequency) {
-	var total = Math.round(GEN_TICKS_PER_SECOND / frequency);
+	let total = Math.round(GEN_TICKS_PER_SECOND / frequency);
 	if (typeof frequency === "number" && Number.isFinite(frequency) && frequency > 0) {
 		total = Math.max(total, 2);
 	}
@@ -572,15 +570,15 @@ function makeGenTicks(frequency) {
  * @param {number} setpoint2 frequency in Hz
  */
 function makeSetpointRequest(mode, setpoint, setpoint2) {
-	var ticks, registers;
-	var dt = new ArrayBuffer(4);
-	var dv = new DataView(dt);
+	let ticks, registers, p1, p2, sp2, sp3;
+	let dt = new ArrayBuffer(4);
+	let dv = new DataView(dt);
 
 	modbus.setFloat32LEBS(dv, 0, setpoint);
 	const sp = [dv.getUint16(0, false), dv.getUint16(2, false)];
 
-	var dtInt = new ArrayBuffer(4);
-	var dvInt = new DataView(dtInt);
+	const dtInt = new ArrayBuffer(4);
+	const dvInt = new DataView(dtInt);
 	modbus.setUint32LEBS(dvInt, 0, setpoint);
 	const spInt = [dvInt.getUint16(0, false), dvInt.getUint16(2, false)];
 
@@ -638,11 +636,11 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 		dv.setUint32(8, ticks[1], false); // TICK2
 
 		registers = [dv.getUint16(2, false), dv.getUint16(0, false)];
-		var p1 = modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.PulsesCount, registers); // must split in two to stay <= 20 bytes for the full rtu packet
+		p1 = modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.PulsesCount, registers); // must split in two to stay <= 20 bytes for the full rtu packet
             
 		registers = [ dv.getUint16(6, false), dv.getUint16(4, false),
 			dv.getUint16(10, false), dv.getUint16(8, false)];
-		var p2 = modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.FrequencyTICK1, registers);
+		p2 = modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.FrequencyTICK1, registers);
 		return [p1, p2];
 	case CommandType.SET_UThreshold_F:
 		// U min for freq measurement. The command makes the meter load the level, a write to ThresholdU_Freq does not.
@@ -660,11 +658,11 @@ function makeSetpointRequest(mode, setpoint, setpoint2) {
 				[CMD_SET_FLAGS, FLAGS_SET, FLAG_MANUAL_COLD_JUNCTION_MEAS | FLAG_MANUAL_COLD_JUNCTION_GEN])];
 	case CommandType.SET_Ulow:
 		modbus.setFloat32LEBS(dv, 0, setpoint / constants.MAX_U_GEN); // Must convert V into a % 0..MAX_U_GEN
-		var sp2 = [dv.getUint16(0, false), dv.getUint16(2, false)];
+		sp2 = [dv.getUint16(0, false), dv.getUint16(2, false)];
 		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.GenUlowPerc, sp2)]; // U low for freq / pulse gen
 	case CommandType.SET_Uhigh:
 		modbus.setFloat32LEBS(dv, 0, setpoint / constants.MAX_U_GEN); // Must convert V into a % 0..MAX_U_GEN
-		var sp3 = [dv.getUint16(0, false), dv.getUint16(2, false)];
+		sp3 = [dv.getUint16(0, false), dv.getUint16(2, false)];
 		return [modbus.makeFC16(SENECA_MB_SLAVE_ID, MSCRegisters.GenUhighPerc, sp3)]; // U high for freq / pulse gen            
 	case CommandType.SET_ShutdownDelay:
 		// Delay in sec. The command also restarts the countdown : writing PowerOffDelay alone
@@ -735,8 +733,9 @@ function makeSetpointRead(mode) {
  */
 function parseSetpointRead(buffer, mode) {
 	// Round to two digits
-	var registers = modbus.parseFC3(buffer);
-	var rounded = Math.round(modbus.getFloat32LEBS(registers, 0) * 100) / 100;
+	const registers = modbus.parseFC3(buffer);
+	const rounded = Math.round(modbus.getFloat32LEBS(registers, 0) * 100) / 100;
+	let tick1, tick2, fON, fOFF;
 
 	switch (mode) {
 	case CommandType.GEN_mA_active:
@@ -770,13 +769,13 @@ function parseSetpointRead(buffer, mode) {
 		};
 	case CommandType.GEN_Frequency:
 	case CommandType.GEN_PulseTrain:
-		var tick1 = modbus.getUint32LEBS(registers, 0);
-		var tick2 = modbus.getUint32LEBS(registers, 4);
-		var fON = 0.0;
-		var fOFF = 0.0;
-		if (tick1 != 0)
+		tick1 = modbus.getUint32LEBS(registers, 0);
+		tick2 = modbus.getUint32LEBS(registers, 4);
+		fON = 0.0;
+		fOFF = 0.0;
+		if (tick1 !== 0)
 			fON = Math.round(1 / (tick1 * 2 / 20000.0) * 10.0) / 10; // Need one decimal place for HZ
-		if (tick2 != 0)
+		if (tick2 !== 0)
 			fOFF = Math.round(1 / (tick2 * 2 / 20000.0) * 10.0) / 10; // Need one decimal place for HZ
 		return {
 			"Description": "Frequency ON",
@@ -820,7 +819,7 @@ function parseSetpointRead(buffer, mode) {
 
 }
 
-module.exports = {
+export {
 	MSCRegisters, makeSerialNumber, makeCurrentMode, makeBatteryLevel, parseBattery, parseSerialNumber,
 	makeMainFlagsRequest, parseErrorBeep, makeFirmwareVersion, parseFirmwareVersion,
 	parseCurrentMode, makeModeRequest, makeMeasureRequest, parseMeasure, makeQualityBitRequest, isQualityValid,

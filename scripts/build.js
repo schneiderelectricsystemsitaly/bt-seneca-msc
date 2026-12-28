@@ -1,12 +1,13 @@
-"use strict";
-
-const { buildSync } = require("esbuild");
-const path = require("node:path");
+import { buildSync } from "esbuild";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
 
 const minify = process.argv.includes("--minify");
+const root = path.resolve(import.meta.dirname, "..");
 
+// Bundle for a script tag (global MSC), which CommonJS and AMD loaders can also use
 buildSync({
-	absWorkingDir: path.resolve(__dirname, ".."),
+	absWorkingDir: root,
 	entryPoints: ["meterApi.js"],
 	bundle: true,
 	platform: "browser",
@@ -20,3 +21,19 @@ buildSync({
 		js: "if (typeof module === \"object\" && module.exports) module.exports = MSC; else if (typeof define === \"function\" && define.amd) define([], function () { return MSC; });",
 	},
 });
+
+if (!minify) {
+	// The sources are ES modules : this is what require("bt-seneca-msc") loads
+	buildSync({
+		absWorkingDir: root,
+		entryPoints: ["meterApi.js"],
+		bundle: true,
+		packages: "external",
+		platform: "neutral",
+		format: "cjs",
+		target: "es2021",
+		outfile: "dist/bt-seneca-msc.cjs",
+	});
+	// The package is of type module : the bundles above stay CommonJS for the ones who require them by path
+	writeFileSync(path.join(root, "dist/package.json"), "{\n  \"type\": \"commonjs\"\n}\n");
+}

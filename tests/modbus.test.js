@@ -1,7 +1,8 @@
-const MSC = require("../meterApi");
-const modbus = require("../modbusRtu");
-const senecaMB = require("../senecaModbus");
-const utils = require("../utils");
+import * as MSC from "../meterApi.js";
+import * as modbus from "../modbusRtu.js";
+import * as senecaMB from "../senecaModbus.js";
+import * as utils from "../utils.js";
+import { testTraces } from "../modbusTestData.js";
 
 const CommandType = MSC.CommandType;
 
@@ -213,7 +214,6 @@ describe("Seneca requests and answers", () => {
 	});
 
 	test("Firmware version is read with the request captured on a real meter", () => {
-		const { testTraces } = require("../modbusTestData");
 		const request = utils.buf2hex(senecaMB.makeFirmwareVersion());
 		const traces = testTraces.filter((t) => t.request === request);
 		expect(traces.length).toBeGreaterThan(0);
@@ -283,6 +283,17 @@ describe("Seneca requests and answers", () => {
 });
 
 describe("Public API helpers", () => {
+	test("A command type given as a string is classified as the number", () => {
+		expect(utils.isMeasurement(String(CommandType.Continuity))).toBe(true);
+		expect(utils.isMeasurement(String(CommandType.V))).toBe(true);
+		expect(utils.isSetting(String(CommandType.OFF))).toBe(true);
+		expect(utils.isLibrarySetting(String(CommandType.SET_ContinuityThreshold))).toBe(true);
+		expect(utils.isSetting(null)).toBe(false);
+		expect(utils.isLibrarySetting(undefined)).toBe(false);
+		expect(utils.Parse(CommandType, String(CommandType.GEN_V))).toBe(CommandType.GEN_V);
+		expect(utils.Parse(MSC.State, MSC.State.IDLE)).toBe(MSC.State.IDLE);
+	});
+
 	test("Parse is exported", () => {
 		expect(typeof MSC.Parse).toBe("function");
 		expect(MSC.Parse(CommandType, 3)).toBe(CommandType.V);

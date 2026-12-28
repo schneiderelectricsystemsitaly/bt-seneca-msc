@@ -1,4 +1,4 @@
-var constants = require("../constants");
+import * as constants from "../constants.js";
 
 /**
  * Current state of the meter
@@ -21,4 +21,4 @@ class MeterState {
 	}
 }
 
-module.exports = MeterState;
+export default MeterState;
