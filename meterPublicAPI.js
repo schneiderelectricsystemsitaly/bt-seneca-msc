@@ -8,24 +8,42 @@
  * 5- SimpleExecute(Command) : returns the updated measurement or null
  */
 
-var CommandResult = require("./classes/CommandResult");
-var APIState = require("./classes/APIState");
-var constants = require("./constants");
-var bluetooth = require("./bluetooth");
-var utils = require("./utils");
-var log = require("loglevel");
-var meterApi = require("./meterApi");
+import CommandResult from "./classes/CommandResult.js";
+import * as APIState from "./classes/APIState.js";
+import * as constants from "./constants.js";
+import * as bluetooth from "./bluetooth.js";
+import * as utils from "./utils.js";
+import log from "loglevel";
+import Command from "./classes/Command.js";
 
-var btState = APIState.btState;
-var State = constants.State;
+const btState = APIState.btState;
+const State = constants.State;
 
 /**
- * Returns a copy of the current state
- * @returns {array} status of meter
+ * State of the meter and of the connection, as returned by GetState()
+ * @typedef {object} MeterStatus
+ * @property {Record<string, any>} lastSetpoint last setpoint read from the meter (Description, Value, Unit, Timestamp...), empty before the first one
+ * @property {Record<string, any>} lastMeasure last measure read from the meter (Description, Value, Unit, Timestamp...), empty before the first one
+ * @property {string} deviceName Bluetooth name of the meter, empty when none is selected
+ * @property {string} deviceSerial serial number of the meter
+ * @property {string} deviceFirmware firmware version of the meter, empty until it is read
+ * @property {Record<string, any>} stats statistics for debugging
+ * @property {number} deviceMode current mode of the meter, a CommandType value
+ * @property {string} status state of the state machine, a State value
+ * @property {number} batteryLevel battery voltage
+ * @property {boolean|null} errorBeep true if the meter beeps on a measurement error, null until it is read
+ * @property {string} lastError why the last connection attempt failed, empty when it succeeded
+ * @property {boolean} ready true when commands can be executed
+ * @property {boolean} initializing true while the connection is being established
+ */
+
+/**
+ * Returns the current state
+ * @returns {Promise<MeterStatus>} status of meter
  */
 async function GetState() {
-	let ready = false;
-	let initializing = false;
+	let ready;
+	let initializing;
 	switch (btState.state) {
 	// States requiring user input
 	case State.ERROR:
@@ -62,6 +80,7 @@ async function GetState() {
 		"status": btState.state,
 		"batteryLevel": btState.meter?.battery,
 		"errorBeep": btState.meter?.errorBeep ?? null,
+		"lastError": btState.lastError ?? "",
 		"ready": ready,
 		"initializing": initializing
 	};
@@ -69,7 +88,7 @@ async function GetState() {
 
 /**
  * Provided for compatibility with Blazor
- * @returns {string} JSON state object
+ * @returns {Promise<string>} JSON state object
  */
 async function GetStateJSON() {
 	return JSON.stringify(await GetState());
@@ -78,29 +97,35 @@ async function GetStateJSON() {
 /**
  * Execute command with setpoints, JSON version
  * @param {string} jsonCommand the command to execute
- * @returns {string} JSON command object
+ * @returns {Promise<string>} JSON command object
  */
 async function ExecuteJSON(jsonCommand) {
-	let command = JSON.parse(jsonCommand);
+	const command = JSON.parse(jsonCommand);
 	// deserialized object has lost its methods, let's recreate a complete one.
-	let command2 = meterApi.Command.CreateTwoSP(command.type, command.setpoint, command.setpoint2);
+	const command2 = Command.CreateTwoSP(command.type, command.setpoint, command.setpoint2);
 	return JSON.stringify(await Execute(command2));
 }
 
+/**
+ * Execute a command and returns the result, JSON version
+ * @param {string} jsonCommand the command to execute
+ * @returns {Promise<string>} JSON CommandResult object
+ */
 async function SimpleExecuteJSON(jsonCommand) {
-	let command = JSON.parse(jsonCommand);
+	const command = JSON.parse(jsonCommand);
 	// deserialized object has lost its methods, let's recreate a complete one.
-	let command2 = meterApi.Command.CreateTwoSP(command.type, command.setpoint, command.setpoint2);
+	const command2 = Command.CreateTwoSP(command.type, command.setpoint, command.setpoint2);
 	return JSON.stringify(await SimpleExecute(command2));
 }
 
 /**
  * Execute a command and returns the measurement or setpoint with error flag and message
  * @param {Command} command
+ * @returns {Promise<CommandResult>} result of the command
  */
 async function SimpleExecute(command) {
 	const SIMPLE_EXECUTE_TIMEOUT_S = 5;
-	var cr = new CommandResult();
+	const cr = new CommandResult();
 
 	log.info("SimpleExecute called...");
 
@@ -131,7 +156,7 @@ async function SimpleExecute(command) {
 	// Wait for completion of the command, or halt of the state machine
 	btState.command = command;
 	bluetooth.wakeForCommand();
-	await utils.waitForTimeout(() => !command.pending || btState.state == State.STOPPED, SIMPLE_EXECUTE_TIMEOUT_S);
+	await utils.waitForTimeout(() => !command.pending || btState.state === State.STOPPED, SIMPLE_EXECUTE_TIMEOUT_S);
 
 	// Check if error or timeouts
 	if (command.error || command.pending) {
@@ -171,6 +196,7 @@ async function SimpleExecute(command) {
  * The bluetooth device pairing window will open if device is not connected.
  * This may fail if called outside a user gesture.
  * @param {Command} command
+ * @returns {Promise<Command|null>} the command, with its error and pending flags updated
  */
 async function Execute(command) {
 	log.info("Execute called...");
@@ -180,7 +206,7 @@ async function Execute(command) {
 
 	command.pending = true;
 
-	var cpt = 0;
+	let cpt = 0;
 	while (btState.command != null && btState.command.pending && cpt < 300) {
 		log.debug("Waiting for current command to complete...");
 		await utils.sleep(100);
@@ -207,7 +233,7 @@ async function Execute(command) {
 	}
 
 	// Wait for completion of the command, or halt of the state machine
-	await utils.waitFor(() => !command.pending || btState.state == State.STOPPED);
+	await utils.waitFor(() => !command.pending || btState.state === State.STOPPED);
 
 	// Return the command object result
 	return command;
@@ -215,7 +241,8 @@ async function Execute(command) {
 
 /**
  * MUST BE CALLED FROM A USER GESTURE EVENT HANDLER
-  * @returns {boolean} true if meter is ready to execute command
+ * @param {boolean} [forceSelection] true to always show the device chooser of the browser
+ * @returns {Promise<boolean>} true if meter is ready to execute command
  * */
 async function Pair(forceSelection = false) {
 	log.info("Pair(" + forceSelection + ") called...");
@@ -229,16 +256,19 @@ async function Pair(forceSelection = false) {
 			btState.state = State.ERROR;
 		}); // Start it
 	}
-	else if (btState.state == State.ERROR) {
-		btState.state = State.NOT_CONNECTED; // Try to restart
+	else if (btState.state === State.ERROR) {
+		// Try to restart. The state machine would only open the device chooser at its next tick,
+		// from a timer : it is opened here, while the user gesture is still valid.
+		bluetooth.pairDevice();
 	}
-	await utils.waitFor(() => btState.state == State.IDLE || btState.state == State.STOPPED);
+	await utils.waitFor(() => btState.state === State.IDLE || btState.state === State.STOPPED);
 	log.info("Pairing completed, state :", btState.state);
-	return (btState.state != State.STOPPED);
+	return (btState.state !== State.STOPPED);
 }
 
 /**
  * Stops the state machine and disconnects bluetooth.
+ * @returns {Promise<boolean>} true when stopped
  * */
 async function Stop() {
 	log.info("Stop request received");
@@ -246,7 +276,7 @@ async function Stop() {
 	btState.stopRequest = true;
 	await utils.sleep(100);
 
-	while (btState.started || (btState.state != State.STOPPED && btState.state != State.NOT_CONNECTED)) {
+	while (btState.started || (btState.state !== State.STOPPED && btState.state !== State.NOT_CONNECTED)) {
 		btState.stopRequest = true;
 		await utils.sleep(100);
 	}
@@ -256,4 +286,4 @@ async function Stop() {
 	return true;
 }
 
-module.exports = { Stop, Pair, Execute, ExecuteJSON, SimpleExecute, SimpleExecuteJSON, GetState, GetStateJSON, log };
+export { Stop, Pair, Execute, ExecuteJSON, SimpleExecute, SimpleExecuteJSON, GetState, GetStateJSON, log };

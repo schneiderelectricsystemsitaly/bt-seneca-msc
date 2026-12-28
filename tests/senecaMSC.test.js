@@ -1,6 +1,8 @@
-const MSC = require("../meterApi");
-const { SenecaMSC } = require("../classes/SenecaMSC");
-const utils = require("../utils");
+import * as MSC from "../meterApi.js";
+import { SenecaMSC } from "../classes/SenecaMSC.js";
+import * as utils from "../utils.js";
+import * as modbus from "../modbusRtu.js";
+import { btState } from "../classes/APIState.js";
 
 const constants = { CommandType: MSC.CommandType };
 
@@ -11,8 +13,8 @@ describe("Answers lost while reading the meter", () => {
 	 * Meter answering the status request, then loosing the connection : SendAndResponse returns nothing
 	 */
 	function meterLoosingSecondAnswer() {
-		var count = 0;
-		return new SenecaMSC(async () => (count++ == 0) ? QUALITY_OK : undefined);
+		let count = 0;
+		return new SenecaMSC(async () => (count++ === 0) ? QUALITY_OK : undefined);
 	}
 
 	test("Lost measure is an error, never a null measure", async () => {
@@ -25,7 +27,6 @@ describe("Answers lost while reading the meter", () => {
 });
 
 describe("Continuity", () => {
-	const modbus = require("../modbusRtu");
 
 	/**
 	 * Builds a FC3 answer of the meter, with its CRC
@@ -53,8 +54,8 @@ describe("Continuity", () => {
 		const values = new DataView(new ArrayBuffer(8));
 		modbus.setFloat32LEBS(values, 0, -224.3);
 		modbus.setFloat32LEBS(values, 4, ohms);
-		var count = 0;
-		return new SenecaMSC(async () => (count++ == 0) ? answer(status) : answer(values));
+		let count = 0;
+		return new SenecaMSC(async () => (count++ === 0) ? answer(status) : answer(values));
 	}
 
 	test("Short circuit is a continuity without error, even if the meter flags the range", async () => {
@@ -77,7 +78,6 @@ describe("Continuity", () => {
 	});
 
 	test("The threshold is a setting of the library, nothing is sent to the meter", async () => {
-		const { btState } = require("../classes/APIState");
 		const sent = jest.fn();
 		const meter = new SenecaMSC(sent);
 		try {

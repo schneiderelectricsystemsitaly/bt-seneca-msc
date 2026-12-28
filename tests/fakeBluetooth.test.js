@@ -1,6 +1,6 @@
-const MeterState = require("../classes/MeterState");
-const MSC = require("../meterApi");
-const bluetooth = require("../bluetooth");
+import MeterState from "../classes/MeterState.js";
+import * as MSC from "../meterApi.js";
+import * as bluetooth from "../bluetooth.js";
 
 /*
 // This prevents jest from adding verbose headers to the logs when the --verbose is set
@@ -31,7 +31,7 @@ describe("Simulated device basic testing", () => {
 		expect(data).toHaveProperty("initializing");
 		expect(data).toHaveProperty("batteryLevel");
 
-		let datajson = await MSC.GetStateJSON();
+		const datajson = await MSC.GetStateJSON();
 		data = JSON.parse(datajson);
 		expect(data).not.toBeNull();
 		expect(data).toHaveProperty("status");
@@ -101,7 +101,7 @@ describe("Simulated device basic testing", () => {
 			expect(result.pending).toBeFalsy();
 			expect(result.error).toBeFalsy();
 		}
-		catch (e) {
+		catch {
 			// Will throw without Pair   
 		}
 	});
@@ -115,8 +115,8 @@ describe("Simulated device basic testing", () => {
 	});
 
 	test("JSON Execute works with Command returned", async () => {
-		var comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
-		var result = JSON.parse(await MSC.ExecuteJSON(JSON.stringify(comm)));
+		let comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
+		let result = JSON.parse(await MSC.ExecuteJSON(JSON.stringify(comm)));
 		expect(result).toHaveProperty("error");
 		expect(result).toHaveProperty("pending");
 		expect(result).toHaveProperty("setpoint");
@@ -138,8 +138,8 @@ describe("Simulated device basic testing", () => {
 	});
 
 	test("SimpleExecute returns the right properties in CommandResult", async () => {
-		var comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
-		let result = await MSC.SimpleExecute(comm);
+		const comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
+		const result = await MSC.SimpleExecute(comm);
 		expect(result).not.toBeNull();
 		expect(result).toHaveProperty("success");
 		expect(result).toHaveProperty("message");
@@ -150,8 +150,8 @@ describe("Simulated device basic testing", () => {
 	});
 
 	test("SimpleExecuteJSON returns the right properties in CommandResult", async () => {
-		var comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
-		let result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
+		const comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
+		const result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
 		expect(result).not.toBeNull();
 		expect(result).toHaveProperty("success");
 		expect(result).toHaveProperty("message");
@@ -162,7 +162,7 @@ describe("Simulated device basic testing", () => {
 	});
 
 	test("MeterState tests", async () => {
-		var state = new MeterState();
+		const state = new MeterState();
 		state.mode = MSC.CommandType.Cu50_2W;
 		expect(state.isMeasurement()).toBeTruthy();
 		expect(state.isGeneration()).toBeFalsy();

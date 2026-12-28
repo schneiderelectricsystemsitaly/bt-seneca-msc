@@ -1,5 +1,5 @@
-const MSC = require("../meterApi");
-const bluetooth = require("../bluetooth");
+import * as MSC from "../meterApi.js";
+import * as bluetooth from "../bluetooth.js";
 
 /*
 // This prevents jest from adding verbose headers to the logs when the --verbose is set
@@ -13,7 +13,7 @@ log.trace = console.trace;
 log.error = console.error;
 log.warn = console.warn;
 */
-var CommandType = MSC.CommandType;
+const CommandType = MSC.CommandType;
 bluetooth.SetSimulation(true);
 
 jest.setTimeout(60 * 1000);
@@ -41,11 +41,11 @@ describe("Executing commands with simulated device", () => {
 
 	test("JSON Execute works with Command returned", async () => {
 		// Now loop through all possible commands
-		for (let ctype in MSC.CommandType) {
-			var comm = MSC.Command.CreateTwoSP(MSC.CommandType[ctype], 5.0, 1.2);
+		for (const ctype in MSC.CommandType) {
+			const comm = MSC.Command.CreateTwoSP(MSC.CommandType[ctype], 5.0, 1.2);
 			if (comm.isGeneration() || comm.isMeasurement())
 			{
-				let result = JSON.parse(await MSC.ExecuteJSON(JSON.stringify(comm)));
+				const result = JSON.parse(await MSC.ExecuteJSON(JSON.stringify(comm)));
 
 				expect(result).toHaveProperty("error");
 				expect(result).toHaveProperty("pending");
@@ -63,12 +63,12 @@ describe("Executing commands with simulated device", () => {
 
 
 	test("SimpleExecuteJSON test will all commands", async () => {
-		for (let ctype in MSC.CommandType) {
-			var comm = MSC.Command.CreateOneSP(MSC.CommandType[ctype], 5.0);
+		for (const ctype in MSC.CommandType) {
+			const comm = MSC.Command.CreateOneSP(MSC.CommandType[ctype], 5.0);
 
 			if (comm.isGeneration() || comm.isMeasurement())
 			{
-				let result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
+				const result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
 				expect(result).not.toBeNull();
 				expect(result).toHaveProperty("success");
 				expect(result).toHaveProperty("message");
@@ -109,7 +109,7 @@ describe("Executing commands with simulated device", () => {
 	test("Error beep is muted, restored and reported by GetState", async () => {
 		expect((await MSC.GetState()).errorBeep).toBe(true);
 
-		var result = await MSC.Execute(MSC.Command.CreateOneSP(CommandType.SET_ERROR_BEEP, 0));
+		let result = await MSC.Execute(MSC.Command.CreateOneSP(CommandType.SET_ERROR_BEEP, 0));
 		expect(result.error).toBeFalsy();
 		expect((await MSC.GetState()).errorBeep).toBe(false);
 		expect(JSON.parse(await MSC.GetStateJSON()).errorBeep).toBe(false);

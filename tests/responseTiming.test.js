@@ -1,9 +1,9 @@
-const bluetooth = require("../bluetooth");
-const modbus = require("../modbusRtu");
-const senecaMB = require("../senecaModbus");
-const utils = require("../utils");
-const constants = require("../constants");
-const { btState } = require("../classes/APIState");
+import * as bluetooth from "../bluetooth.js";
+import * as modbus from "../modbusRtu.js";
+import * as senecaMB from "../senecaModbus.js";
+import * as utils from "../utils.js";
+import * as constants from "../constants.js";
+import { btState } from "../classes/APIState.js";
 
 const TIMEOUT_MS = bluetooth.RESPONSE_TIMEOUT_MS;
 const MODE_REQUEST = senecaMB.makeCurrentMode();
@@ -51,9 +51,9 @@ async function send(request, elapsedMs) {
  * @param {number} ms
  */
 async function elapse(ms) {
-	for (var t = 0; t < ms; t += 5) {
+	for (let t = 0; t < ms; t += 5) {
 		jest.advanceTimersByTime(5);
-		for (var i = 0; i < 10; i++) await Promise.resolve();
+		for (let i = 0; i < 10; i++) await Promise.resolve();
 	}
 }
 
@@ -81,7 +81,7 @@ describe("Timing of the answers from the meter", () => {
 
 	test("Answer is not returned before it arrives", async () => {
 		meterAnswers([[1000, MODE_ANSWER]]);
-		var settled = false;
+		let settled = false;
 		const pending = bluetooth.SendAndResponse(MODE_REQUEST).then(() => { settled = true; });
 		await elapse(900);
 		expect(settled).toBeFalsy();

@@ -1,7 +1,7 @@
 /**
  * Command type, aka mode value to be written into MSC current state register
  * */
-const CommandType = {
+const CommandType = /** @type {const} */ ({
 	NONE_UNKNOWN: 0, /*** MEASURING FEATURES AFTER THIS POINT *******/
 	mA_passive: 1,
 	mA_active: 2,
@@ -78,7 +78,7 @@ const CommandType = {
 	SET_ShutdownDelay: 1006,
 	SET_ContinuityThreshold: 1007, // Library setting, nothing is written to the meter
 	SET_ERROR_BEEP: 1008 // 1 = the meter beeps on a measurement error, 0 = muted
-};
+});
 
 const ContinuityImpl = CommandType.Cu50_2W;
 const ContinuityThresholdOhms = 75; // Default value, see SET_ContinuityThreshold
@@ -86,7 +86,7 @@ const ContinuityThresholdOhms = 75; // Default value, see SET_ContinuityThreshol
 /*
  * Internal state machine descriptions
  */
-const State = {
+const State = /** @type {const} */ ({
 	NOT_CONNECTED: "Not connected",
 	CONNECTING: "Bluetooth device pairing...",
 	DEVICE_PAIRED: "Device paired",
@@ -98,15 +98,15 @@ const State = {
 	STOPPED: "Stopped",
 	METER_INIT: "Meter connected",
 	METER_INITIALIZING: "Reading meter state..."
-};
+});
 
-const ResultCode = {
+const ResultCode = /** @type {const} */ ({
 	FAILED_NO_RETRY: 1,
 	FAILED_SHOULD_RETRY: 2,
 	SUCCESS: 0
-};
+});
 
 
 const MAX_U_GEN = 27.0; // maximum voltage 
 
-module.exports = {State, CommandType, ResultCode, MAX_U_GEN, ContinuityImpl, ContinuityThresholdOhms};
+export {State, CommandType, ResultCode, MAX_U_GEN, ContinuityImpl, ContinuityThresholdOhms};

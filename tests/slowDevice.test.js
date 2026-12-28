@@ -1,8 +1,8 @@
-const MSC = require("../meterApi");
-const bluetooth = require("../bluetooth");
-const FakeDevice = require("./fakeDevice");
-const senecaMB = require("../senecaModbus");
-const { btState } = require("../classes/APIState");
+import * as MSC from "../meterApi.js";
+import * as bluetooth from "../bluetooth.js";
+import FakeDevice from "./fakeDevice.js";
+import * as senecaMB from "../senecaModbus.js";
+import { btState } from "../classes/APIState.js";
 
 const CommandType = MSC.CommandType;
 
@@ -19,7 +19,7 @@ device.install();
  * @param {number} max ms
  */
 function variableDelays(min, max) {
-	var seed = 12345;
+	let seed = 12345;
 	return () => {
 		seed = (seed * 1103515245 + 12345) % 2147483648;
 		return min + (seed % (max - min + 1));
@@ -84,7 +84,7 @@ describe("Device answering with real life timings", () => {
 	});
 
 	test("Command succeeds when one answer comes too late", async () => {
-		var late = true;
+		let late = true;
 		device.delayMs = () => {
 			if (late) {
 				late = false;
@@ -104,11 +104,11 @@ describe("Device answering with real life timings", () => {
 			expect((await MSC.Execute(command)).error).toBeFalsy();
 
 			// As the browser does on a disconnection, while the meter is asked for its values
-			var drops = 2;
+			let drops = 2;
 			device.intercept = (request) => {
 				const register = new DataView(request).getUint16(2, false);
-				const reading = (register == senecaMB.MSCRegisters.MinMeasure || register == senecaMB.MSCRegisters.VoltageSetpoint);
-				if (reading && new DataView(request).getUint8(1) == 3 && drops > 0) {
+				const reading = (register === senecaMB.MSCRegisters.MinMeasure || register === senecaMB.MSCRegisters.VoltageSetpoint);
+				if (reading && new DataView(request).getUint8(1) === 3 && drops > 0) {
 					drops--;
 					btState.state = MSC.State.DEVICE_PAIRED;
 					return true;
@@ -144,7 +144,7 @@ describe("Device answering with real life timings", () => {
 
 		// Execute keeps the command until the meter is back, as it always did
 		const command = MSC.Command.CreateOneSP(CommandType.GEN_V, 1.5);
-		var done = false;
+		let done = false;
 		const pending = MSC.Execute(command).then((result) => { done = true; return result; });
 		await new Promise((resolve) => setTimeout(resolve, 15000));
 		expect(done).toBeFalsy();

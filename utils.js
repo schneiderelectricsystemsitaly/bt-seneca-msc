@@ -1,16 +1,16 @@
-var constants = require("./constants");
-var CommandType = constants.CommandType;
+import * as constants from "./constants.js";
+const CommandType = constants.CommandType;
 
-let sleep = ms => new Promise(r => setTimeout(r, ms));
-let waitFor = async function waitFor(f) {
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const waitFor = async function waitFor(f) {
 	while (!f()) await sleep(100 + Math.random() * 25);
 	return f();
 };
 
-let waitForTimeout = async function waitFor(f, timeoutSec) {
-	var totalTimeMs = 0;
+const waitForTimeout = async function waitFor(f, timeoutSec) {
+	let totalTimeMs = 0;
 	while (!f() && totalTimeMs < timeoutSec * 1000) {
-		var delayMs = 100 + Math.random() * 25;
+		const delayMs = 100 + Math.random() * 25;
 		totalTimeMs += delayMs;
 		await sleep(delayMs);
 	}
@@ -22,14 +22,14 @@ function isGeneration(ctype) {
 	return (ctype > CommandType.OFF && ctype < CommandType.GEN_RESERVED);
 }
 function isMeasurement(ctype) {
-	return (ctype > CommandType.NONE_UNKNOWN && ctype < CommandType.RESERVED || ctype == CommandType.Continuity);
+	return (ctype > CommandType.NONE_UNKNOWN && ctype < CommandType.RESERVED || Number(ctype) === CommandType.Continuity);
 }
 function isSetting(ctype) {
-	return (ctype == CommandType.OFF || ctype > CommandType.SETTING_RESERVED);
+	return (Number(ctype) === CommandType.OFF || ctype > CommandType.SETTING_RESERVED);
 }
 // Settings kept by the library : nothing is written to the meter for them
 function isLibrarySetting(ctype) {
-	return (ctype == CommandType.SET_ContinuityThreshold);
+	return (Number(ctype) === CommandType.SET_ContinuityThreshold);
 }
 function isValid(ctype) {
 	return (isMeasurement(ctype) || isGeneration(ctype) || isSetting(ctype));
@@ -38,11 +38,14 @@ function isValid(ctype) {
 /**
  * Helper function to convert a value into an enum value
  * 
- * @param {type} enumtype
- * @param {number} enumvalue
+ * @param {Record<string, any>} enumtype enumeration, such as CommandType or State
+ * @param {number|string} enumvalue
+ * @returns {any} the value of the enumeration, or null if it has no such value
  */
 function Parse(enumtype, enumvalue) {
-	for (var enumName in enumtype) {
+	for (const enumName in enumtype) {
+		// Loose on purpose : the value may be the string of a numeric enum value
+		// eslint-disable-next-line eqeqeq
 		if (enumtype[enumName] == enumvalue) {
 			return enumtype[enumName];
 		}
@@ -64,7 +67,7 @@ function hex2buf(input) {
 	if (typeof input !== "string") {
 		throw new TypeError("Expected input to be a string");
 	}
-	var hexstr = input.replace(/\s+/g, "");
+	const hexstr = input.replace(/\s+/g, "");
 	if ((hexstr.length % 2) !== 0) {
 		throw new RangeError("Expected string to be an even number of characters");
 	}
@@ -78,4 +81,4 @@ function hex2buf(input) {
 	return view.buffer;
 }
 
-module.exports = { sleep, waitFor, waitForTimeout, isGeneration, isMeasurement, isSetting, isLibrarySetting, isValid, Parse, buf2hex, hex2buf };
+export { sleep, waitFor, waitForTimeout, isGeneration, isMeasurement, isSetting, isLibrarySetting, isValid, Parse, buf2hex, hex2buf };

@@ -1,34 +1,33 @@
-"use strict";
-
 /**
  *  Bluetooth handling module, including main state machine loop.
  *  This module interacts with browser for bluetooth comunications and pairing, and with SenecaMSC object.
  */
 
-var APIState = require("./classes/APIState");
-var log = require("loglevel");
-var constants = require("./constants");
-var utils = require("./utils");
-var senecaModule = require("./classes/SenecaMSC");
-var senecaMB = require("./senecaModbus");
-var modbus = require("./modbusRtu");
-var testData = require("./modbusTestData");
+import * as APIState from "./classes/APIState.js";
+import log from "loglevel";
+import * as constants from "./constants.js";
+import * as utils from "./utils.js";
+import * as senecaModule from "./classes/SenecaMSC.js";
+import * as senecaMB from "./senecaModbus.js";
+import * as modbus from "./modbusRtu.js";
+import * as testData from "./modbusTestData.js";
 
-var btState = APIState.btState;
-var State = constants.State;
-var CommandType = constants.CommandType;
-var ResultCode = constants.ResultCode;
-var simulation = false;
-var simulatedFlags = 0x0001; // main flags of the simulated meter
-var logging = false;
+const btState = APIState.btState;
+const State = constants.State;
+const CommandType = constants.CommandType;
+const ResultCode = constants.ResultCode;
+let simulation = false;
+let simulatedFlags = 0x0001; // main flags of the simulated meter
+const logging = false;
 
 const RESPONSE_TIMEOUT_MS = 5000; // Give up waiting for a modbus answer after this delay
 const MAX_COMMAND_ATTEMPTS = 3; // A failing command is reported in error after this number of attempts
 const MAX_REFRESH_ATTEMPTS = 3; // Readings of the meter state after a command, before giving up
 const NOTIFICATIONS_TIMEOUT_MS = 3000; // Do not wait longer for the browser to confirm notifications
-var failedCommand = null; // Last command which failed, and how many times
-var failedAttempts = 0;
-var endPause = null; // Ends the pause of the state machine between two ticks, while it waits
+const BLUETOOTH_UNSUPPORTED = "Web Bluetooth is not supported by this browser"; // lastError without navigator.bluetooth
+let failedCommand = null; // Last command which failed, and how many times
+let failedAttempts = 0;
+let endPause = null; // Ends the pause of the state machine between two ticks, while it waits
 /*
  * Bluetooth constants
  */
@@ -58,23 +57,23 @@ function checkAnswer(command, response) {
 		return ANSWER_PARTIAL;
 
 	const fc = ans[1];
-	if (ans[0] != req[0] || (fc != 3 && fc != 16)) {
+	if (ans[0] !== req[0] || (fc !== 3 && fc !== 16)) {
 		// Wrong slave, modbus exception or unexpected content : the parsers will report it
 		return ANSWER_COMPLETE;
 	}
-	if (fc != req[1])
+	if (fc !== req[1])
 		return ANSWER_FOREIGN;
 
-	if (fc == 3) {
+	if (fc === 3) {
 		const registers = (req[4] << 8) + req[5];
-		if (ans[2] != registers * 2)
+		if (ans[2] !== registers * 2)
 			return ANSWER_FOREIGN;
 		return (ans.length >= 5 + ans[2]) ? ANSWER_COMPLETE : ANSWER_PARTIAL;
 	}
 
 	// FC16 answers repeat the address and the number of registers of the request
-	for (var i = 2; i < Math.min(ans.length, 6); i++) {
-		if (ans[i] != req[i])
+	for (let i = 2; i < Math.min(ans.length, 6); i++) {
+		if (ans[i] !== req[i])
 			return ANSWER_FOREIGN;
 	}
 	return (ans.length >= 8) ? ANSWER_COMPLETE : ANSWER_PARTIAL;
@@ -96,19 +95,19 @@ async function SendAndResponse(command) {
 	btState.response = null;
 	btState.stats["requests"]++;
 
-	var startTime = new Date().getTime();
+	const startTime = new Date().getTime();
 	if (simulation) {
 		btState.response = fakeResponse(command);
 		await utils.sleep(5);
 	}
 	else {
 		await btState.charWrite.writeValueWithoutResponse(command);
-		while (btState.state == State.METER_INITIALIZING ||
-			btState.state == State.BUSY) {
+		while (btState.state === State.METER_INITIALIZING ||
+			btState.state === State.BUSY) {
 			if (btState.response != null) {
-				var status = checkAnswer(command, btState.response);
-				if (status == ANSWER_COMPLETE) break;
-				if (status == ANSWER_FOREIGN) {
+				const status = checkAnswer(command, btState.response);
+				if (status === ANSWER_COMPLETE) break;
+				if (status === ANSWER_FOREIGN) {
 					log.warn("Ignoring an answer to another request: " + utils.buf2hex(btState.response));
 					btState.response = null;
 				}
@@ -120,15 +119,15 @@ async function SendAndResponse(command) {
 		}
 	}
 
-	var endTime = new Date().getTime();
+	const endTime = new Date().getTime();
 
-	var answer = btState.response?.slice();
+	const answer = btState.response?.slice();
 	btState.response = null;
 
 	// Log the packets
 	if (logging) {
-		var packet = { "request": utils.buf2hex(command), "answer": utils.buf2hex(answer) };
-		var packets = window.localStorage.getItem("ModbusRTUtrace");
+		const packet = { "request": utils.buf2hex(command), "answer": utils.buf2hex(answer) };
+		let packets = window.localStorage.getItem("ModbusRTUtrace");
 		if (packets == null) {
 			packets = []; // initialize array
 		}
@@ -146,7 +145,7 @@ async function SendAndResponse(command) {
 	return answer;
 }
 
-let senecaMSC = new senecaModule.SenecaMSC(SendAndResponse);
+const senecaMSC = new senecaModule.SenecaMSC(SendAndResponse);
 
 // State reached by each step of the connection when it succeeds
 const CONNECTION_STEPS = {
@@ -159,15 +158,15 @@ const CONNECTION_STEPS = {
  * Main loop of the meter handler.
  * */
 async function stateMachine() {
-	var nextAction;
-	var DELAY_MS = (simulation ? 20 : 750); // Update the status every X ms.
-	var TIMEOUT_MS = (simulation ? 1000 : 30000); // Give up some operations after X ms.
+	let nextAction;
+	const DELAY_MS = (simulation ? 20 : 750); // Update the status every X ms.
+	const TIMEOUT_MS = (simulation ? 1000 : 30000); // Give up some operations after X ms.
 	btState.started = true;
 
 	log.debug("Current state:" + btState.state);
 
 	// Consecutive state counted. Can be used to timeout.
-	if (btState.state == btState.prev_state) {
+	if (btState.state === btState.prev_state) {
 		btState.state_cpt++;
 	} else {
 		btState.state_cpt = 0;
@@ -236,10 +235,10 @@ async function stateMachine() {
 	}
 
 	btState.prev_state = btState.state;
-	var stateBefore = btState.state;
+	const stateBefore = btState.state;
 
-	if (nextAction != undefined) {
-		var actionStart = Date.now();
+	if (nextAction !== undefined) {
+		const actionStart = Date.now();
 		log.debug("\tExecuting:" + nextAction.name);
 		try {
 			await nextAction();
@@ -249,13 +248,13 @@ async function stateMachine() {
 			log.error("Exception in state machine", e);
 		}
 	}
-	if (btState.state != State.STOPPED) {
+	if (btState.state !== State.STOPPED) {
 		// A connection step that succeeded is followed by the next one right away :
 		// waiting a full period between each step only makes the connection longer.
 		// Failures keep the period, so that the retries do not flood the meter.
 		// A command set while the action was running is not left waiting for a full period either.
-		var nextIsCommand = (btState.state == State.IDLE && btState.command != null && btState.command !== failedCommand);
-		var delay = (CONNECTION_STEPS[stateBefore] === btState.state || nextIsCommand) ? 0 : DELAY_MS;
+		const nextIsCommand = (btState.state === State.IDLE && btState.command != null && btState.command !== failedCommand);
+		const delay = (CONNECTION_STEPS[stateBefore] === btState.state || nextIsCommand) ? 0 : DELAY_MS;
 		pause(delay).then(() => stateMachine()).catch((err) => {
 			log.error("State machine error:", err);
 			btState.state = State.ERROR;
@@ -274,7 +273,7 @@ async function stateMachine() {
  */
 function pause(ms) {
 	return new Promise((resolve) => {
-		var timer = null;
+		let timer = null;
 		const done = () => {
 			clearTimeout(timer);
 			if (endPause === done) {
@@ -293,7 +292,7 @@ function pause(ms) {
  * Other states keep their period, which paces the connection retries and the timeouts.
  */
 function wakeForCommand() {
-	if (endPause != null && btState.state == State.IDLE) {
+	if (endPause != null && btState.state === State.IDLE) {
 		endPause();
 	}
 }
@@ -307,19 +306,19 @@ function wakeForCommand() {
  * @returns {boolean} true if the meter measures in this mode
  */
 async function isInMeasurementMode(type) {
-	if (!utils.isMeasurement(type) || btState.meter.mode != type) {
+	if (!utils.isMeasurement(type) || btState.meter.mode !== Number(type)) {
 		return false;
 	}
-	return (await senecaMSC.getCurrentMode()) == type;
+	return (await senecaMSC.getCurrentMode()) === Number(type);
 }
 
 /**
  * Called from state machine to execute a single command from btState.command property
  * */
 async function processCommand() {
-	var command = btState.command;
+	const command = btState.command;
 	try {
-		var result;
+		let result;
 
 		if (command == null) {
 			return;
@@ -330,7 +329,7 @@ async function processCommand() {
 		log.info("\t\tExecuting command :" + command);
 
 		// Suspicious commands are only reported : they were always accepted, and callers may rely on it.
-		var suspicious = utils.isValid(command.type) ? senecaMB.validateSetpoints(command.type, command.setpoint, command.setpoint2) : "Unknown command type";
+		const suspicious = utils.isValid(command.type) ? senecaMB.validateSetpoints(command.type, command.setpoint, command.setpoint2) : "Unknown command type";
 		if (suspicious != null) {
 			log.warn("		Suspicious command: " + suspicious + " (" + command + ")");
 		}
@@ -338,42 +337,42 @@ async function processCommand() {
 		// The meter is switched OFF first, because setpoints must not be written with an active generation.
 		// Two commands do not need it, and keep the meter measuring:
 		// a library setting sends nothing to the meter, and a measurement in the current mode changes nothing on it.
-		var keepMode = false;
+		let keepMode = false;
 		if (!utils.isLibrarySetting(command.type)) {
 			keepMode = await isInMeasurementMode(command.type);
 			if (!keepMode) {
 				result = await senecaMSC.switchOff();
-				if (result != ResultCode.SUCCESS) {
+				if (result !== ResultCode.SUCCESS) {
 					throw new Error("Cannot switch meter off before command write!");
 				}
 			}
 		}
 
 		// Now write the setpoint or setting
-		if (utils.isGeneration(command.type) || utils.isSetting(command.type) && command.type != CommandType.OFF) {
+		if (utils.isGeneration(command.type) || utils.isSetting(command.type) && Number(command.type) !== CommandType.OFF) {
 			result = await senecaMSC.writeSetpoints(command.type, command.setpoint, command.setpoint2);
-			if (result != ResultCode.SUCCESS) {
+			if (result !== ResultCode.SUCCESS) {
 				throw new Error("Failure to write setpoints!");
 			}
-			if (command.type == CommandType.SET_ERROR_BEEP) {
+			if (Number(command.type) === CommandType.SET_ERROR_BEEP) {
 				btState.optionsChanged = true;
 			}
 		}
 
 		if (!utils.isSetting(command.type) &&
-			utils.isValid(command.type) && command.type != CommandType.OFF)  // IF this is a setting, we're done.
+			utils.isValid(command.type) && Number(command.type) !== CommandType.OFF)  // IF this is a setting, we're done.
 		{
 			// Now write the mode set
 			result = keepMode ? await senecaMSC.keepMode(command.type) : await senecaMSC.changeMode(command.type);
-			if (result != ResultCode.SUCCESS) {
+			if (result !== ResultCode.SUCCESS) {
 				throw new Error("Failure to change meter mode!");
 			}
 		}
 
 		// Caller expects a valid property in GetState() once command is executed.
 		log.debug("\t\tRefreshing current state");
-		var refreshed = false;
-		for (var attempt = 0; attempt < MAX_REFRESH_ATTEMPTS && !refreshed; attempt++) {
+		let refreshed = false;
+		for (let attempt = 0; attempt < MAX_REFRESH_ATTEMPTS && !refreshed; attempt++) {
 			refreshed = await refresh();
 		}
 		if (!refreshed) {
@@ -432,7 +431,7 @@ function failCommand(command) {
 
 function getExpectedStateHex() {
 	// Simulate current mode answer according to last command.
-	var stateHex = (CommandType.OFF).toString(16);
+	let stateHex = (CommandType.OFF).toString(16);
 	// Settings and unknown types are not modes : the meter stays OFF after them
 	if (utils.isMeasurement(btState.command?.type) || utils.isGeneration(btState.command?.type)) {
 		stateHex = (btState.command.type).toString(16);
@@ -448,8 +447,8 @@ function getExpectedStateHex() {
  * @returns {ArrayBuffer} fake answer
  */
 function fakeResponse(command) {
-	var commandHex = utils.buf2hex(command);
-	var forgedAnswers = {
+	const commandHex = utils.buf2hex(command);
+	const forgedAnswers = {
 		"19 03 00 64 00 01 c6 0d": "19 03 02 00" + getExpectedStateHex() + " $$$$", // Current state
 		"default 03": "19 03 06 0001 0001 0001 $$$$" // default answer for FC3
 	};
@@ -458,26 +457,26 @@ function fakeResponse(command) {
 
 	// As the meter does, keep the flags changed through the CMD register
 	const request = new DataView(command);
-	if (request.byteLength >= 13 && request.getUint8(1) == 16 && request.getUint16(2, false) == senecaMB.MSCRegisters.CMD
-		&& request.getUint16(4, false) == 3 && request.getUint16(7, false) == 2) {
+	if (request.byteLength >= 13 && request.getUint8(1) === 16 && request.getUint16(2, false) === senecaMB.MSCRegisters.CMD
+		&& request.getUint16(4, false) === 3 && request.getUint16(7, false) === 2) {
 		const mask = request.getUint16(11, false) & 0xb01f;
-		simulatedFlags = (request.getUint16(9, false) == 2) ? (simulatedFlags & ~mask) : (simulatedFlags | mask);
+		simulatedFlags = (request.getUint16(9, false) === 2) ? (simulatedFlags & ~mask) : (simulatedFlags | mask);
 	}
 
 	// Start with the default answer
-	var responseHex = forgedAnswers["default " + commandHex.split(" ")[1]];
-	if (commandHex.split(" ")[1] == "10") {
+	let responseHex = forgedAnswers["default " + commandHex.split(" ")[1]];
+	if (commandHex.split(" ")[1] === "10") {
 		// As the meter does, confirm the address and the number of registers of the request
 		responseHex = commandHex.split(" ").slice(0, 6).join(" ") + " $$$$";
 	}
 
 	// Do we have a forged answer?
-	if (forgedAnswers[commandHex] != undefined) {
+	if (forgedAnswers[commandHex] !== undefined) {
 		responseHex = forgedAnswers[commandHex];
 	}
 	else {
 		// Look into registered traces
-		var found = [];
+		const found = [];
 		for (const trace of testData.testTraces) {
 			if (trace["request"] === commandHex) {
 				found.push(trace["answer"]);
@@ -495,7 +494,7 @@ function fakeResponse(command) {
 	// Compute CRC if needed
 	if (responseHex.includes("$$$$")) {
 		responseHex = responseHex.replace("$$$$", "");
-		var crc = modbus.crc16(new Uint8Array(utils.hex2buf(responseHex))).toString(16);
+		let crc = modbus.crc16(new Uint8Array(utils.hex2buf(responseHex))).toString(16);
 		while (crc.length < 4)
 			crc = "0" + crc;
 		responseHex = responseHex + crc.substring(2, 4) + crc.substring(0, 2);
@@ -571,20 +570,17 @@ async function onDisconnected() {
  * Joins the arguments into a single buffer
  * @returns {Buffer} concatenated buffer
  */
-function arrayBufferConcat() {
-	var length = 0;
-	var buffer = null;
+function arrayBufferConcat(...buffers) {
+	let length = 0;
 
-	for (var i in arguments) {
-		buffer = arguments[i];
+	for (const buffer of buffers) {
 		length += buffer.byteLength;
 	}
 
-	var joined = new Uint8Array(length);
-	var offset = 0;
+	const joined = new Uint8Array(length);
+	let offset = 0;
 
-	for (i in arguments) {
-		buffer = arguments[i];
+	for (const buffer of buffers) {
 		joined.set(new Uint8Array(buffer), offset);
 		offset += buffer.byteLength;
 	}
@@ -597,23 +593,47 @@ function arrayBufferConcat() {
  * @param {any} event
  */
 function handleNotifications(event) {
-	let value = event.target.value;
+	const value = event.target.value;
 	if (value != null) {
-		log.debug("<< " + utils.buf2hex(value.buffer));
+		// The value is a view : it may cover only a part of its buffer
+		const start = value.byteOffset ?? 0;
+		const received = value.buffer.slice(start, start + (value.byteLength ?? value.buffer.byteLength));
+		log.debug("<< " + utils.buf2hex(received));
 		if (btState.response != null) {
 			// Prevent memory leak by limiting maximum response buffer size
 			const MAX_RESPONSE_SIZE = 1024; // 1KB limit for modbus responses
-			const newSize = btState.response.byteLength + value.buffer.byteLength;
+			const newSize = btState.response.byteLength + received.byteLength;
 			if (newSize > MAX_RESPONSE_SIZE) {
 				log.warn("Response buffer too large, resetting");
-				btState.response = value.buffer.slice();
+				btState.response = received;
 			} else {
-				btState.response = arrayBufferConcat(btState.response, value.buffer);
+				btState.response = arrayBufferConcat(btState.response, received);
 			}
 		} else {
-			btState.response = value.buffer.slice();
+			btState.response = received;
 		}
 	}
+}
+
+/**
+ * Text kept in btState.lastError for a failed connection step.
+ * The name tells the browser errors apart (NotFoundError when the user closes the device chooser).
+ * @param {Error} err
+ * @returns {string} description of the error
+ */
+function describeError(err) {
+	const name = (err?.name && err.name !== "Error") ? err.name + ": " : "";
+	return name + (err?.message ?? err);
+}
+
+/**
+ * Starts the selection of the device. The API calls it directly when the state machine
+ * would only do it at its next tick, which is outside the user gesture.
+ * Never rejects : a failure ends in the ERROR state.
+ * @returns {Promise} resolved when the device is selected, or the selection has failed
+ */
+function pairDevice() {
+	return simulation ? fakePairDevice() : btPairDevice();
 }
 
 /**
@@ -622,37 +642,42 @@ function handleNotifications(event) {
  * */
 async function btPairDevice() {
 	btState.state = State.CONNECTING;
-	var forceSelection = btState.options["forceDeviceSelection"];
+	const forceSelection = btState.options["forceDeviceSelection"];
 	log.debug("btPairDevice(" + forceSelection + ")");
+	btState.lastError = "";
 	try {
-		if (typeof (navigator.bluetooth?.getAvailability) == "function") {
-			const availability = await navigator.bluetooth.getAvailability();
-			if (!availability) {
-				log.error("Bluetooth not available in browser.");
-				throw new Error("Browser does not provide bluetooth");
-			}
+		const bt = (typeof navigator !== "undefined") ? navigator.bluetooth : null;
+		if (bt == null || typeof (bt.requestDevice) !== "function") {
+			throw new Error(BLUETOOTH_UNSUPPORTED);
 		}
-		var device = null;
+		let device = null;
 
 		// Do we already have permission?
-		if (typeof (navigator.bluetooth?.getDevices) == "function"
-			&& !forceSelection) {
-			const availableDevices = await navigator.bluetooth.getDevices();
+		// Nothing is awaited before requestDevice() otherwise : the device chooser only opens
+		// during a user gesture, which some implementations consider over after the first wait.
+		if (typeof (bt.getDevices) === "function" && !forceSelection) {
+			if (typeof (bt.getAvailability) === "function") {
+				const availability = await bt.getAvailability();
+				if (!availability) {
+					log.error("Bluetooth not available in browser.");
+					throw new Error("Browser does not provide bluetooth");
+				}
+			}
+			const availableDevices = await bt.getDevices();
 			availableDevices.forEach(function (dev) {
 				log.debug("Found authorized device :" + dev.name);
-				if (dev.name.startsWith("MSC"))
+				if (dev.name?.startsWith("MSC"))
 					device = dev;
 			});
 			log.debug("navigator.bluetooth.getDevices()=" + device);
 		}
 		// If not, request from user
 		if (device == null) {
-			device = await navigator.bluetooth
-				.requestDevice({
-					acceptAllDevices: false,
-					filters: [{ namePrefix: "MSC" }],
-					optionalServices: [BlueToothMSC.ServiceUuid]
-				});
+			device = await bt.requestDevice({
+				acceptAllDevices: false,
+				filters: [{ namePrefix: "MSC" }],
+				optionalServices: [BlueToothMSC.ServiceUuid]
+			});
 		}
 		btState.btDevice = device;
 		btState.state = State.DEVICE_PAIRED;
@@ -660,11 +685,12 @@ async function btPairDevice() {
 	}
 	catch (err) {
 		log.warn("** error while connecting: " + err.message);
+		btState.lastError = describeError(err);
 		btState.btService = null;
 		if (btState.charRead != null) {
 			try {
 				btState.charRead.stopNotifications();
-			} catch (error) { /* the interface is being closed anyway */ }
+			} catch { /* the interface is being closed anyway */ }
 		}
 		btState.charRead = null;
 		btState.charWrite = null;
@@ -675,10 +701,11 @@ async function btPairDevice() {
 
 async function fakePairDevice() {
 	btState.state = State.CONNECTING;
-	var forceSelection = btState.options["forceDeviceSelection"];
+	const forceSelection = btState.options["forceDeviceSelection"];
 	log.debug("fakePairDevice(" + forceSelection + ")");
+	btState.lastError = "";
 	try {
-		var device = { name: "FakeBTDevice", gatt: { connected: true } };
+		const device = { name: "FakeBTDevice", gatt: { connected: true } };
 		btState.btDevice = device;
 		btState.state = State.DEVICE_PAIRED;
 		log.info("Bluetooth device " + device.name + " connected.");
@@ -701,7 +728,7 @@ async function btSubscribe() {
 	try {
 		btState.state = State.SUBSCRIBING;
 		btState.stats["subcribes"]++;
-		let device = btState.btDevice;
+		const device = btState.btDevice;
 		let server = null;
 
 		if (!device?.gatt?.connected) {
@@ -713,7 +740,7 @@ async function btSubscribe() {
 					btState.btService = null;
 					await utils.sleep(100);
 				}
-			} catch (err) { /* the service is replaced below */ }
+			} catch { /* the service is replaced below */ }
 
 			server = await device.gatt.connect();
 			log.debug("> Found GATT server");
@@ -738,17 +765,19 @@ async function btSubscribe() {
 		await Promise.race([btState.charRead.startNotifications(), utils.sleep(NOTIFICATIONS_TIMEOUT_MS)]);
 		log.info("> Bluetooth interfaces ready.");
 		btState.stats["last_connect"] = new Date().toISOString();
+		btState.lastError = "";
 		btState.state = State.METER_INIT;
 	}
 	catch (err) {
 		log.warn("** error while subscribing: " + err.message);
+		btState.lastError = describeError(err);
 		if (btState.charRead != null) {
 			try {
 				if (btState.btDevice?.gatt?.connected) {
 					btState.charRead.stopNotifications();
 				}
 				btState.btDevice?.gatt.disconnect();
-			} catch (error) { /* the interface is being closed anyway */ }
+			} catch { /* the interface is being closed anyway */ }
 		}
 		btState.charRead = null;
 		btState.charWrite = null;
@@ -761,7 +790,7 @@ async function fakeSubscribe() {
 	try {
 		btState.state = State.SUBSCRIBING;
 		btState.stats["subcribes"]++;
-		let device = btState.btDevice;
+		const device = btState.btDevice;
 
 		if (!device?.gatt?.connected) {
 			log.debug(`Connecting to GATT Server on ${device.name}...`);
@@ -802,18 +831,18 @@ async function refresh() {
 	btState.state = State.BUSY;
 	try {
 		// Check the mode first
-		var mode = await senecaMSC.getCurrentMode();
+		const mode = await senecaMSC.getCurrentMode();
 
-		if (mode != CommandType.NONE_UNKNOWN) {
+		if (mode !== CommandType.NONE_UNKNOWN) {
 			btState.meter.mode = mode;
 
 			if (btState.meter.isGeneration()) {
-				var setpoints = await senecaMSC.getSetpoints(btState.meter.mode);
+				const setpoints = await senecaMSC.getSetpoints(btState.meter.mode);
 				btState.lastSetpoint = setpoints;
 			}
 
 			if (btState.meter.isMeasurement()) {
-				var meas = await senecaMSC.getMeasures(btState.meter.mode);
+				const meas = await senecaMSC.getMeasures(btState.meter.mode);
 				btState.lastMeasure = meas;
 			}
 		}
@@ -856,4 +885,4 @@ function SetSimulation(value) {
 	simulation = value;
 }
 
-module.exports = { stateMachine, wakeForCommand, SendAndResponse, SetSimulation, handleNotifications, fakeResponse, RESPONSE_TIMEOUT_MS };
+export { stateMachine, wakeForCommand, pairDevice, BLUETOOTH_UNSUPPORTED, SendAndResponse, SetSimulation, handleNotifications, fakeResponse, RESPONSE_TIMEOUT_MS };

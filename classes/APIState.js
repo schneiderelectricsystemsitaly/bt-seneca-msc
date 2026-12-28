@@ -1,5 +1,5 @@
-var constants = require("../constants");
-var MeterState = require("./MeterState");
+import * as constants from "../constants.js";
+import MeterState from "./MeterState.js";
 
 // Current state of the bluetooth
 class APIState {
@@ -27,6 +27,9 @@ class APIState {
 		this.charWrite = null;
 		this.btService = null;
 		this.btDevice = null;
+
+		// why the last connection attempt failed, empty when it succeeded
+		this.lastError = "";
 
 		// emulated continuity checker
 		this.continuity = false;
@@ -58,6 +61,6 @@ class APIState {
 	}
 }
 
-let btState = new APIState();
+const btState = new APIState();
 
-module.exports = { APIState, btState };
+export { APIState, btState };

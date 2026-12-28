@@ -1,18 +1,16 @@
-"use strict";
-
 /**
  *  This module contains the SenecaMSC object, which provides the main operations for bluetooth module.
  *  It uses the modbus helper functions from senecaModbus / modbusRtu to interact with the meter with SendAndResponse function
  */
-var log = require("loglevel");
-var utils = require("../utils");
-var senecaMB = require("../senecaModbus");
-var modbus = require("../modbusRtu");
-var constants = require("../constants");
-const { btState } = require("./APIState");
+import log from "loglevel";
+import * as utils from "../utils.js";
+import * as senecaMB from "../senecaModbus.js";
+import * as modbus from "../modbusRtu.js";
+import * as constants from "../constants.js";
+import { btState } from "./APIState.js";
 
-var CommandType = constants.CommandType;
-var ResultCode = constants.ResultCode;
+const CommandType = constants.CommandType;
+const ResultCode = constants.ResultCode;
 
 const RESET_POWER_OFF = 6;
 const CLEAR_AVG_MIN_MAX = 5;
@@ -33,7 +31,7 @@ class SenecaMSC {
      */
 	async getSerialNumber() {
 		log.debug("\t\tReading serial number");
-		var response = await this.SendAndResponse(senecaMB.makeSerialNumber());
+		const response = await this.SendAndResponse(senecaMB.makeSerialNumber());
 		return senecaMB.parseSerialNumber(response);
 	}
 
@@ -44,7 +42,7 @@ class SenecaMSC {
      */
 	async getFirmwareVersion() {
 		log.debug("\t\tReading firmware version");
-		var response = await this.SendAndResponse(senecaMB.makeFirmwareVersion());
+		const response = await this.SendAndResponse(senecaMB.makeFirmwareVersion());
 		return senecaMB.parseFirmwareVersion(response);
 	}
 
@@ -55,7 +53,7 @@ class SenecaMSC {
      */
 	async getCurrentMode() {
 		log.debug("\t\tReading current mode");
-		var response = await this.SendAndResponse(senecaMB.makeCurrentMode());
+		const response = await this.SendAndResponse(senecaMB.makeCurrentMode());
 		return senecaMB.parseCurrentMode(response, CommandType.NONE_UNKNOWN);
 	}
 
@@ -66,7 +64,7 @@ class SenecaMSC {
      */
 	async getBatteryVoltage() {
 		log.debug("\t\tReading battery voltage");
-		var response = await this.SendAndResponse(senecaMB.makeBatteryLevel());
+		const response = await this.SendAndResponse(senecaMB.makeBatteryLevel());
 		return Math.round(senecaMB.parseBattery(response) * 100) / 100;
 	}
 
@@ -77,7 +75,7 @@ class SenecaMSC {
      */
 	async getErrorBeep() {
 		log.debug("\t\tReading main flags");
-		var response = await this.SendAndResponse(senecaMB.makeMainFlagsRequest());
+		const response = await this.SendAndResponse(senecaMB.makeMainFlagsRequest());
 		return senecaMB.parseErrorBeep(response);
 	}
 
@@ -88,7 +86,7 @@ class SenecaMSC {
      */
 	async getQualityValid() {
 		log.debug("\t\tReading measure quality bit");
-		var response = await this.SendAndResponse(senecaMB.makeQualityBitRequest());
+		const response = await this.SendAndResponse(senecaMB.makeQualityBitRequest());
 		return senecaMB.isQualityValid(response);
 	}
 
@@ -99,7 +97,7 @@ class SenecaMSC {
      */
 	async getGenQualityValid(current_mode) {
 		log.debug("\t\tReading generation quality bit");
-		var response = await this.SendAndResponse(senecaMB.makeGenStatusRead());
+		const response = await this.SendAndResponse(senecaMB.makeGenStatusRead());
 		return senecaMB.parseGenStatus(response, current_mode);
 	}
 
@@ -112,13 +110,13 @@ class SenecaMSC {
      */
 	async getMeasures(mode) {
 		log.debug("\t\tReading measures");
-		var valid = await this.getQualityValid();
-		var response = await this.SendAndResponse(senecaMB.makeMeasureRequest(mode));
+		const valid = await this.getQualityValid();
+		const response = await this.SendAndResponse(senecaMB.makeMeasureRequest(mode));
 		if (response == null) {
 			throw new Error("No answer to the measure request");
 		}
-		var meas = senecaMB.parseMeasure(response, mode);
-		if (mode == CommandType.Continuity) {
+		const meas = senecaMB.parseMeasure(response, mode);
+		if (Number(mode) === CommandType.Continuity) {
 			// The meter's error flag is a temperature range check of the RTD used to read the resistance.
 			// It is raised by a short circuit, which is a good continuity : only the resistance value counts.
 			meas["error"] = !Number.isFinite(meas["SecondaryValue"]);
@@ -137,12 +135,12 @@ class SenecaMSC {
      */
 	async getSetpoints(mode) {
 		log.debug("\t\tReading setpoints");
-		var valid = await this.getGenQualityValid(mode);
-		var response = await this.SendAndResponse(senecaMB.makeSetpointRead(mode));
+		const valid = await this.getGenQualityValid(mode);
+		const response = await this.SendAndResponse(senecaMB.makeSetpointRead(mode));
 		if (response == null) {
 			throw new Error("No answer to the setpoint request");
 		}
-		var results = senecaMB.parseSetpointRead(response, mode);
+		const results = senecaMB.parseSetpointRead(response, mode);
 		results["error"] = !valid;
 		return results;
 	}
@@ -154,11 +152,11 @@ class SenecaMSC {
      */
 	async switchOff() {
 		log.debug("\t\tSetting meter to OFF");
-		var packet = senecaMB.makeModeRequest(CommandType.OFF);
+		const packet = senecaMB.makeModeRequest(CommandType.OFF);
 		if (packet == null)
 			return ResultCode.FAILED_NO_RETRY;
 
-		var response = await this.SendAndResponse(packet);
+		const response = await this.SendAndResponse(packet);
 		if (!modbus.parseFC16checked(response, 0)) {
 			return ResultCode.FAILED_SHOULD_RETRY;
 		}
@@ -177,7 +175,7 @@ class SenecaMSC {
      */
 	async writeSetpoints(command_type, setpoint, setpoint2) {
 		log.debug("\t\tSetting command:"+ command_type + ", setpoint: " + setpoint + ", setpoint 2: " + setpoint2);
-		if (command_type == CommandType.SET_ContinuityThreshold) {
+		if (Number(command_type) === CommandType.SET_ContinuityThreshold) {
 			// Not a meter setting : the continuity is decided by the library, from the resistance read.
 			// A threshold that cannot be used keeps the previous one.
 			if (senecaMB.validateSetpoints(command_type, setpoint) == null) {
@@ -185,10 +183,10 @@ class SenecaMSC {
 			}
 			return ResultCode.SUCCESS;
 		}
-		var packets = senecaMB.makeSetpointRequest(command_type, setpoint, setpoint2);
+		const packets = senecaMB.makeSetpointRequest(command_type, setpoint, setpoint2);
 
 		for(const p of packets) {
-			var response = await this.SendAndResponse(p);
+			const response = await this.SendAndResponse(p);
 			if (!modbus.parseFC16checked(response, 0)) {
 				return ResultCode.FAILED_SHOULD_RETRY;
 			}
@@ -203,8 +201,8 @@ class SenecaMSC {
      */
 	async clearStatistics() {
 		log.debug("\t\tResetting statistics");
-		var startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.CMD, [CLEAR_AVG_MIN_MAX]);
-		var response = await this.SendAndResponse(startGen);
+		const startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.CMD, [CLEAR_AVG_MIN_MAX]);
+		const response = await this.SendAndResponse(startGen);
 		if (!modbus.parseFC16checked(response, 1)) {
 			return ResultCode.FAILED_NO_RETRY;
 		}
@@ -221,8 +219,8 @@ class SenecaMSC {
      */
 	async startPulseGen() {
 		log.debug("\t\tStarting pulse generation");
-		var startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.GEN_CMD, [PULSE_CMD, 2]); // Start with low
-		var response = await this.SendAndResponse(startGen);
+		const startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.GEN_CMD, [PULSE_CMD, 2]); // Start with low
+		const response = await this.SendAndResponse(startGen);
 		if (!modbus.parseFC16checked(response, 2)) {
 			return ResultCode.FAILED_NO_RETRY;
 		}
@@ -236,8 +234,8 @@ class SenecaMSC {
      */
 	async startFreqGen() {
 		log.debug("\t\tStarting freq gen");
-		var startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.GEN_CMD, [PULSE_CMD, 1]); // start gen
-		var response = await this.SendAndResponse(startGen);
+		const startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.GEN_CMD, [PULSE_CMD, 1]); // start gen
+		const response = await this.SendAndResponse(startGen);
 		if (!modbus.parseFC16checked(response, 2)) {
 			return ResultCode.FAILED_NO_RETRY;
 		}
@@ -251,7 +249,7 @@ class SenecaMSC {
      */
 	async disablePowerOff() {
 		log.debug("\t\tDisabling power off");
-		var startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.CMD, [RESET_POWER_OFF]);
+		const startGen = modbus.makeFC16(modbus.SENECA_MB_SLAVE_ID, senecaMB.MSCRegisters.CMD, [RESET_POWER_OFF]);
 		await this.SendAndResponse(startGen);
 		return ResultCode.SUCCESS;
 	}
@@ -264,20 +262,20 @@ class SenecaMSC {
      */
 	async changeMode(command_type) {
 		log.debug("\t\tSetting meter mode to :" + command_type);
-		var packet = senecaMB.makeModeRequest(command_type);
+		const packet = senecaMB.makeModeRequest(command_type);
 		if (packet == null) {
 			log.error("Could not generate modbus packet for command type", command_type);
 			return ResultCode.FAILED_NO_RETRY;
 		}
 
-		var response = await this.SendAndResponse(packet);
+		const response = await this.SendAndResponse(packet);
 
 		if (!modbus.parseFC16checked(response, 0)) {
 			log.error("Meter did not confirm the mode change for command type", command_type);
 			return ResultCode.FAILED_NO_RETRY;
 		}
 
-		var result = ResultCode.SUCCESS;
+		let result = ResultCode.SUCCESS;
 
 		// Some commands require additional command to be given to work properly, after a slight delay
 		switch (command_type) {
@@ -300,7 +298,7 @@ class SenecaMSC {
 			result = await this.clearStatistics();
 		}
 
-		if (result == ResultCode.SUCCESS) {
+		if (result === ResultCode.SUCCESS) {
 			result = await this.disablePowerOff();
 		}
 
@@ -317,15 +315,15 @@ class SenecaMSC {
      */
 	async keepMode(command_type) {
 		log.debug("\t\tMeter already in mode " + command_type + ", not switched");
-		var result = ResultCode.SUCCESS;
+		let result = ResultCode.SUCCESS;
 		if (STATISTICS_MODES.includes(command_type)) {
 			result = await this.clearStatistics();
 		}
-		if (result == ResultCode.SUCCESS) {
+		if (result === ResultCode.SUCCESS) {
 			result = await this.disablePowerOff();
 		}
 		return result;
 	}
 }
 
-module.exports = { SenecaMSC };
+export { SenecaMSC };

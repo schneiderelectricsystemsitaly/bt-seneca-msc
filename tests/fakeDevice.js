@@ -2,10 +2,10 @@
  * Test helper : a Web Bluetooth device answering as a Seneca MSC, with controllable timings.
  * The answers are the registered traces used by the simulation mode.
  */
-const bluetooth = require("../bluetooth");
-const modbus = require("../modbusRtu");
-const senecaMB = require("../senecaModbus");
-const constants = require("../constants");
+import * as bluetooth from "../bluetooth.js";
+import * as modbus from "../modbusRtu.js";
+import * as senecaMB from "../senecaModbus.js";
+import * as constants from "../constants.js";
 
 class FakeDevice {
 	constructor() {
@@ -16,6 +16,7 @@ class FakeDevice {
 		this.fragments = 1; // number of notifications used for each answer
 		this.fragmentDelayMs = 0; // delay between two notifications of the same answer
 		this.delayMs = () => 10; // delay before the answer to a request
+		this.viewPadding = 0; // bytes around each notification in its buffer, as some Web Bluetooth providers deliver them
 		this.intercept = null; // function(command) returning true if the request must stay without answer
 		this.listener = null;
 
@@ -53,12 +54,16 @@ class FakeDevice {
 		}
 		const answer = this.answerTo(command);
 		const size = Math.ceil(answer.byteLength / this.fragments);
-		var delay = this.delayMs(this.requests);
+		let delay = this.delayMs(this.requests);
 		for (let offset = 0; offset < answer.byteLength; offset += size) {
 			const part = answer.slice(offset, offset + size);
+			// The view covers the answer only, between other bytes of a larger buffer
+			const padded = new Uint8Array(part.byteLength + 2 * this.viewPadding).fill(0xEE);
+			padded.set(new Uint8Array(part), this.viewPadding);
+			const value = new DataView(padded.buffer, this.viewPadding, part.byteLength);
 			setTimeout(() => {
 				if (this.listener != null)
-					this.listener({ target: { value: new DataView(part) } });
+					this.listener({ target: { value: value } });
 			}, delay);
 			delay += this.fragmentDelayMs;
 		}
@@ -74,11 +79,11 @@ class FakeDevice {
 		const register = request.getUint16(2, false);
 
 		// The meter remembers the last mode written
-		if (fc == 16 && (register == senecaMB.MSCRegisters.CMD || register == senecaMB.MSCRegisters.GEN_CMD)
-			&& request.getUint16(4, false) == 2 && request.getUint16(7, false) == 1) {
+		if (fc === 16 && (register === senecaMB.MSCRegisters.CMD || register === senecaMB.MSCRegisters.GEN_CMD)
+			&& request.getUint16(4, false) === 2 && request.getUint16(7, false) === 1) {
 			this.mode = request.getUint16(9, false);
 		}
-		if (fc == 3 && register == senecaMB.MSCRegisters.CurrentMode) {
+		if (fc === 3 && register === senecaMB.MSCRegisters.CurrentMode) {
 			const answer = new DataView(new ArrayBuffer(7));
 			answer.setUint8(0, modbus.SENECA_MB_SLAVE_ID);
 			answer.setUint8(1, 3);
@@ -106,4 +111,4 @@ class FakeDevice {
 	}
 }
 
-module.exports = FakeDevice;
+export default FakeDevice;

@@ -7,4 +7,4 @@ class CommandResult {
 	secondary_unit = "";
 }
 
-module.exports = CommandResult;
+export default CommandResult;

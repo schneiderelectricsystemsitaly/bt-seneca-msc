@@ -1,7 +1,7 @@
-const MSC = require("../meterApi");
-const bluetooth = require("../bluetooth");
-const FakeDevice = require("./fakeDevice");
-const senecaMB = require("../senecaModbus");
+import * as MSC from "../meterApi.js";
+import * as bluetooth from "../bluetooth.js";
+import FakeDevice from "./fakeDevice.js";
+import * as senecaMB from "../senecaModbus.js";
 
 const CommandType = MSC.CommandType;
 
@@ -21,13 +21,13 @@ const CLEAR_APPLIED_MS = 360; // longest time seen on a real meter (1.0.0.43) be
  */
 function recordWrites() {
 	const writes = [];
-	var clearedAt = null; // time of the last clear of the statistics
-	var readAfterClearMs = null; // time between this clear and the next reading of the measure
-	const isClear = (r) => r.getUint8(1) == 16 && r.getUint16(2, false) == senecaMB.MSCRegisters.CMD
-		&& r.getUint16(4, false) == 1 && r.getUint16(7, false) == CLEAR_AVG_MIN_MAX;
+	let clearedAt = null; // time of the last clear of the statistics
+	let readAfterClearMs = null; // time between this clear and the next reading of the measure
+	const isClear = (r) => r.getUint8(1) === 16 && r.getUint16(2, false) === senecaMB.MSCRegisters.CMD
+		&& r.getUint16(4, false) === 1 && r.getUint16(7, false) === CLEAR_AVG_MIN_MAX;
 	device.intercept = (command) => {
 		const request = new DataView(command);
-		if (request.getUint8(1) == 16) {
+		if (request.getUint8(1) === 16) {
 			writes.push(request);
 		}
 		if (isClear(request)) {
@@ -35,7 +35,7 @@ function recordWrites() {
 			readAfterClearMs = null;
 		}
 		else if (clearedAt != null && readAfterClearMs == null
-			&& request.getUint8(1) == 3 && request.getUint16(2, false) == senecaMB.MSCRegisters.MinMeasure) {
+			&& request.getUint8(1) === 3 && request.getUint16(2, false) === senecaMB.MSCRegisters.MinMeasure) {
 			readAfterClearMs = Date.now() - clearedAt;
 		}
 		return false;
@@ -43,7 +43,7 @@ function recordWrites() {
 	return {
 		stop: () => { device.intercept = null; },
 		modes: () => writes.filter((r) => [senecaMB.MSCRegisters.CMD, senecaMB.MSCRegisters.GEN_CMD].includes(r.getUint16(2, false))
-			&& r.getUint16(4, false) == 2 && r.getUint16(7, false) == MODE_CHANGE).map((r) => r.getUint16(9, false)),
+			&& r.getUint16(4, false) === 2 && r.getUint16(7, false) === MODE_CHANGE).map((r) => r.getUint16(9, false)),
 		clears: () => writes.filter(isClear).length,
 		readAfterClearMs: () => readAfterClearMs,
 		count: () => writes.length
@@ -121,7 +121,7 @@ describe("Commands that do not need a mode change", () => {
 	});
 
 	test("Repeating a voltage measurement clears its statistics without writing the mode", async () => {
-		var rec = recordWrites();
+		let rec = recordWrites();
 		const first = await MSC.Execute(MSC.Command.CreateNoSP(CommandType.V));
 		rec.stop();
 		expect(first.error).toBeFalsy();

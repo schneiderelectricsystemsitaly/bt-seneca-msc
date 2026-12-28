@@ -1,6 +1,6 @@
-const MeterState = require("../classes/MeterState");
-const MSC = require("../meterApi");
-var CommandType = MSC.CommandType;
+import MeterState from "../classes/MeterState.js";
+import * as MSC from "../meterApi.js";
+const CommandType = MSC.CommandType;
 
 describe("Basic API tests, without simulation", () => {
 	test("API functions exists", () => {
@@ -38,7 +38,7 @@ describe("Basic API tests, without simulation", () => {
 		expect(data.errorBeep).toBeNull(); // not known before the meter is read
 		expect(data.deviceFirmware).toBe("");
 
-		let datajson = await MSC.GetStateJSON();
+		const datajson = await MSC.GetStateJSON();
 		data = JSON.parse(datajson);
 		expect(data).not.toBeNull();
 		expect(data).toHaveProperty("status");
@@ -110,20 +110,20 @@ describe("Basic API tests, without simulation", () => {
 			// Will stay pending since the state machine is not running
 			expect(result.pending).toBeTruthy();
 		}
-		catch (e) {
+		catch {
 			// Will throw without Pair   
 		}
 	});
 
 	test("Command.getDefaultSetpoint and Command properties", async () => {
-		for (var ctype in CommandType) {
+		for (const ctype in CommandType) {
 			const command = MSC.Command.CreateNoSP(CommandType[ctype]);
 			const info = command.defaultSetpoint();
 			expect(info).not.toBeNull();
 			const test = command.isGeneration() || command.isMeasurement() || command.isSetting() || !command.isValid();
 			expect(test).toBeTruthy();
 		}
-		var comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 1);
+		let comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 1);
 		expect(comm.isGeneration()).toBeTruthy();
 		expect(comm.setpoint).toBe(1.0);
 		comm = MSC.Command.CreateNoSP(MSC.CommandType.mA_passive);
@@ -145,8 +145,8 @@ describe("Basic API tests, without simulation", () => {
 	});
 
 	test("JSON Execute works", async () => {
-		var comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
-		var result = JSON.parse(await MSC.ExecuteJSON(JSON.stringify(comm)));
+		let comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
+		let result = JSON.parse(await MSC.ExecuteJSON(JSON.stringify(comm)));
 		expect(result).toHaveProperty("error");
 		expect(result).toHaveProperty("pending");
 		expect(result).toHaveProperty("setpoint");
@@ -167,8 +167,8 @@ describe("Basic API tests, without simulation", () => {
 	});
 
 	test("SimpleExecute returns the right properties", async () => {
-		var comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
-		let result = await MSC.SimpleExecute(comm);
+		const comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
+		const result = await MSC.SimpleExecute(comm);
 		expect(result).not.toBeNull();
 		expect(result).toHaveProperty("success");
 		expect(result).toHaveProperty("message");
@@ -179,8 +179,8 @@ describe("Basic API tests, without simulation", () => {
 	});
 
 	test("SimpleExecuteJSON returns the right properties", async () => {
-		var comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
-		let result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
+		const comm = MSC.Command.CreateOneSP(MSC.CommandType.GEN_V, 5.0);
+		const result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
 		expect(result).not.toBeNull();
 		expect(result).toHaveProperty("success");
 		expect(result).toHaveProperty("message");
@@ -191,8 +191,8 @@ describe("Basic API tests, without simulation", () => {
 	});
 
 	test("SimpleExecuteJSON returns the right properties", async () => {
-		var comm = MSC.Command.CreateOneSP(MSC.CommandType.Cu100_2W, 5.0);
-		let result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
+		const comm = MSC.Command.CreateOneSP(MSC.CommandType.Cu100_2W, 5.0);
+		const result = JSON.parse(await MSC.SimpleExecuteJSON(JSON.stringify(comm)));
 		expect(result).not.toBeNull();
 		expect(result).toHaveProperty("success");
 		expect(result).toHaveProperty("message");
@@ -205,7 +205,7 @@ describe("Basic API tests, without simulation", () => {
 	});
 
 	test("MeterState tests", async () => {
-		var state = new MeterState();
+		const state = new MeterState();
 		state.mode = MSC.CommandType.Cu50_2W;
 		expect(state.isMeasurement()).toBeTruthy();
 		expect(state.isGeneration()).toBeFalsy();

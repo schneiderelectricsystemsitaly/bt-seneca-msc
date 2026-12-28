@@ -1,5 +1,3 @@
-"use strict";
-
 let testTraces = [
 	{
 		"request": "19 03 00 0a 00 02 e7 d1",
@@ -2929,9 +2927,9 @@ let testTraces = [
 ];
 
 function uniqBy(a, key) {
-	var seen = {};
+	const seen = {};
 	return a.filter(function (item) {
-		var k = key(item);
+		const k = key(item);
 		return Object.prototype.hasOwnProperty.call(seen, k) ? false : (seen[k] = true);
 	});
 }
@@ -2945,4 +2943,4 @@ function GetJsonTraces() {
 	return JSON.stringify(testTraces);
 }
 
-module.exports = { testTraces, GetJsonTraces };
+export { testTraces, GetJsonTraces };
