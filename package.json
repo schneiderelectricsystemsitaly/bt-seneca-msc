@@ -1,6 +1,6 @@
 {
   "name": "bt-seneca-msc",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A pure Javascript API for the Seneca Multi Smart Calibrator (MSC) device, using web bluetooth.",
   "type": "module",
   "main": "./dist/bt-seneca-msc.cjs",
